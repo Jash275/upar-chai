@@ -3,6 +3,8 @@
 A small glass of cutting chai climbs from a Mumbai gully to the sky. The chai left in the glass is your health.
 A browser game for phone and desktop, built with Phaser 4 and TypeScript.
 
+**Play: https://upar-chai.vercel.app**
+
 ![Climbing over the rooftops](docs/play.gif)
 
 ![The title and the seven zones: Gully, Chawl, Rooftops, Under construction, Monsoon, Patang sky, Orbit](docs/zones.png)
