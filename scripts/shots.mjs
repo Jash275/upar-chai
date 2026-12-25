@@ -42,7 +42,20 @@ const gallery = async (page) => {
   await page.waitForTimeout(700);
 };
 const zone = (from, seed) => [`?bot&seed=${seed}&from=${from}`, async (page) => { await page.click('#play'); await enemyInView(page, from + 55); }];
+const sheetShot = (id, scroll = 0) => ['', async (page) => {
+  await page.click(`[data-open=${id}]`);
+  await page.evaluate(([i, y]) => { document.getElementById(i).scrollTop = y; }, [id, scroll]);
+  await page.waitForTimeout(250);
+}];
 const scenes = {
+  shelf: sheetShot('shelf'), how: sheetShot('how'), how2: sheetShot('how', 520), how3: sheetShot('how', 1040), settings: sheetShot('settings'), tasks: sheetShot('tasks'),
+  challenge: ['?seed=11&beat=640', async () => {}],
+  count: ['?bot&seed=11', async (page) => { await page.click('#play'); await until(page, 60); await page.click('#pause'); await page.click('#resume'); await page.waitForTimeout(700); }],
+  share: ['?bot&seed=11&from=1500', async (page) => {
+    await page.click('#play'); await until(page, 1520);
+    await page.evaluate(() => { const w = session.world; w.platforms.length = 0; w.player.vy = -900; });
+    await page.waitForSelector('#over:not([hidden])'); await page.click('#share'); await page.waitForTimeout(700);
+  }],
   gallery: ['?seed=11', gallery],
   lessons: ['?seed=11', async (page) => { await page.click('#play'); await page.waitForTimeout(1600); }],
   lesson2: ['?seed=11', async (page) => { await page.click('#play'); await until(page, 12); await page.evaluate(() => { const w = session.world; w.step = () => {}; w.camY = w.prevCamY = 330; Object.assign(w.player, { x: 60, y: 520, prevX: 60, prevY: 520, vy: 300 }); }); await page.waitForTimeout(600); }],
@@ -66,12 +79,13 @@ const scenes = {
   }],
 };
 const wanted = process.argv.slice(2);
-const sheet = ['title', 'gully', 'rooftops', 'over', 'chawl', 'construction', 'monsoon', 'patang', 'orbit'];
+const sheet = ['shelf', 'how', 'share', 'title', 'gully', 'rooftops', 'over', 'chawl', 'construction', 'monsoon', 'patang', 'orbit'];
 // Small and landscape phones only need the screens whose layout can break.
-const needed = (size, name) => size === 'phone' || (size === 'desk' ? sheet.includes(name) : ['title', 'over', 'gully'].includes(name));
+const needed = (size, name) => size === 'phone' || (size === 'desk' ? sheet.includes(name) : ['title', 'over', 'gully', 'pause', 'settings'].includes(name));
 const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
 await Promise.all(Object.entries(sizes).flatMap(([size, options]) => Object.entries(scenes).filter(([n]) => needed(size, n) && (!wanted.length || wanted.includes(n))).map(async ([name, [query, act]]) => {
   const page = await (await browser.newContext(options)).newPage();
+  page.setDefaultTimeout(15000);
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(size, name, m.text()));
   page.on('pageerror', (e) => console.log(size, name, String(e)));
   await page.addInitScript(() => {

@@ -1,26 +1,18 @@
-import kabootar from '../../art/game/kabootar.svg';
-import kauwa from '../../art/game/kauwa_warn.svg';
-import makkhi from '../../art/game/makkhi_0.svg';
-import patang from '../../art/game/patang.svg';
-import storm from '../../art/game/storm.svg';
-import wire from '../../art/game/wire.svg';
-import spill from '../../art/ui/spill.svg';
 import { CAUSE_TEXT, ZONE_NAMES } from '../names';
-import { GOALS, type Save } from '../save/save';
-import type { Phase } from '../session';
+import type { Result, Save } from '../save/save';
+import type { Phase, Session } from '../session';
 import { ZONES } from '../sim/tuning';
 import type { World } from '../sim/world';
+import { art, goalRows } from './panels';
 
 const el = (id: string) => document.getElementById(id)!;
 const CARD_DELAY = 500;
-const CULPRIT = { makkhi, kabootar, kauwa, patang, storm, wire };
 const SHOW_STREAK_FROM = 3;
 
-const goalRows = (save: Save) =>
-  GOALS.map(({ id, text, target }) => {
-    const n = Math.min(save.goals[id], target);
-    return `<li class="${n >= target ? 'done' : ''}"><span>${text}</span><b>${n}/${target}</b><i style="--part:${n / target}"></i></li>`;
-  }).join('');
+/** Everything the run-over card shows that is not in the world itself. */
+export interface RunEnd extends Result {
+  news: string;
+}
 
 /** HTML above the canvas. Shows what the session and the world say, and nothing else. */
 export class Screens {
@@ -28,17 +20,24 @@ export class Screens {
   private metres = -1;
   private biscuits = -1;
   private streak = -1;
+  private left = 0;
   private timer = 0;
 
   constructor(private readonly save: Save) {}
 
-  show(phase: Phase, world: World, record: boolean): void {
+  show({ phase, world, countdown }: Session, end?: RunEnd): void {
     if (world.height !== this.metres) el('metres').textContent = String((this.metres = world.height));
     if (world.biscuitCount !== this.biscuits) el('biscuits').textContent = String((this.biscuits = world.biscuitCount));
     if (world.streak !== this.streak) {
       this.streak = world.streak;
       el('streak').hidden = this.streak < SHOW_STREAK_FROM;
       el('streak').textContent = `${this.streak} lagataar`;
+    }
+    const left = phase === 'countdown' ? Math.ceil(countdown) : 0;
+    if (left !== this.left) {
+      this.left = left;
+      el('countdown').hidden = left === 0;
+      el('countdown').textContent = String(left);
     }
     if (phase === this.phase) return;
     this.phase = phase;
@@ -47,7 +46,7 @@ export class Screens {
     el('over').hidden = true;
     el('paused').hidden = phase !== 'paused';
     if (phase === 'paused') el('resume').focus();
-    if (phase === 'over') this.timer = window.setTimeout(() => this.showCard(world, record), CARD_DELAY);
+    if (phase === 'over' && end) this.timer = window.setTimeout(() => this.showCard(world, end), CARD_DELAY);
     else this.fillBoards();
   }
 
@@ -56,23 +55,25 @@ export class Screens {
   }
 
   private fillBoards(): void {
-    el('goals-side').innerHTML = goalRows(this.save);
+    el('goals-side').innerHTML = goalRows(this.save.goals);
     el('best-title').textContent = this.save.best ? `Best ${this.save.best} m` : '';
   }
 
-  private showCard(world: World, record: boolean): void {
+  private showCard(world: World, end: RunEnd): void {
     const cause = world.over!;
     el('card-cause').textContent = CAUSE_TEXT[cause];
-    (el('card-art') as HTMLImageElement).src = spill;
+    (el('card-art') as HTMLImageElement).src = art('spill');
     const culprit = el('card-culprit') as HTMLImageElement;
     culprit.hidden = cause === 'fall';
-    if (cause !== 'fall') culprit.src = CULPRIT[cause];
+    if (cause !== 'fall') culprit.src = art({ makkhi: 'makkhi_0', kauwa: 'kauwa_warn' }[cause as string] ?? cause);
     el('card-height').textContent = String(world.height);
-    el('card-best').textContent = `${this.save.best} m`;
-    el('card-best-name').textContent = record ? 'Naya best!' : 'Best';
+    el('card-news').hidden = !end.news;
+    el('card-news').textContent = end.news;
+    el('card-best').textContent = `${end.best} m`;
+    el('card-best-name').textContent = end.record ? 'Naya best!' : 'Best';
     el('card-zone').textContent = ZONE_NAMES[ZONES[world.zone].id].latin;
-    el('card-biscuits').textContent = String(world.biscuitCount);
-    el('card-goals').innerHTML = goalRows(this.save);
+    el('card-biscuits').textContent = `${world.biscuitCount}${end.reward ? ` + ${end.reward}` : ''}`;
+    el('card-goals').innerHTML = goalRows(end.goals);
     this.fillBoards();
     el('over').hidden = false;
     el('again').focus({ preventScroll: true });

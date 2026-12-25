@@ -17,7 +17,7 @@ import { ThingArt } from './ThingArt';
 
 const DEPTH = { scenery: -20, sign: -30, prompt: -25, platform: 10, biscuit: 15, enemy: 20, shot: 25, player: 30, bits: 35, tapri: SIDES + 5 };
 /** The title frames the tapri from its counter to its awning, with the glass drawn larger. */
-const TITLE = { zoom: 1.5, middle: 146, height: 700, seconds: 0.7, glass: 1.45 };
+const TITLE = { zoom: 1.5, middle: 75, height: 780, seconds: 0.7, glass: 1.45 };
 const MAX_SHAKE = 6;
 const FREEZE = { hit: 0.06, stomp: 0.04 };
 
@@ -30,6 +30,7 @@ export interface Marker {
 export interface SceneHooks {
   markers(): Marker[];
   glass(): GlassId;
+  settings(): { calm: boolean; shake: boolean };
   onEvent(event: SimEvent, world: World): void;
   onFrame(): void;
 }
@@ -52,7 +53,6 @@ function clearSpot(w: World, height: number, halfW: number, halfH: number): { x:
 /** Draws the simulation. It reads state and events, and never changes the rules. */
 export class GameScene extends Phaser.Scene {
   private readonly clock = new FixedStep();
-  private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private world?: World;
   private inks!: InkFilter;
   private backdrop!: Backdrop;
@@ -82,7 +82,7 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     const cam = this.cameras.main.setBackgroundColor(INK.paper);
     this.inks = cam.filters.external.add(new InkFilter(cam)) as InkFilter;
-    this.backdrop = new Backdrop(this, this.calm);
+    this.backdrop = new Backdrop(this, () => this.hooks.settings().calm);
     this.buildTapri();
     this.buildSigns();
     this.platforms = new PlatformArt(this, DEPTH.platform);
@@ -177,10 +177,14 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  override update(_time: number, delta: number): void {
+  override update(): void {
     const { session } = this;
+    // Real time: Phaser smooths its own delta, which runs slow on a slow machine.
+    const now = performance.now();
+    const dt = Math.min((now - this.lastFrame) / 1000, 0.5);
+    this.lastFrame = now;
+    session.tick(dt);
     const w = session.world;
-    const dt = delta / 1000;
     if (this.world !== w) {
       this.world = w;
       this.clock.reset();
@@ -191,12 +195,12 @@ export class GameScene extends Phaser.Scene {
       this.shake = 0;
     }
     const live = session.phase === 'playing' || session.phase === 'over';
-    const a = live ? this.clock.advance(dt, () => w.step(this.controls.read())) : session.phase === 'paused' ? this.lastAlpha : 1;
+    const a = live ? this.clock.advance(dt, () => w.step(this.controls.read())) : session.phase === 'title' ? 1 : this.lastAlpha;
     this.lastAlpha = a;
     for (const e of w.events) this.react(e);
     w.events.length = 0;
 
-    const still = session.phase === 'paused' ? 0 : dt;
+    const still = session.phase === 'paused' || session.phase === 'countdown' ? 0 : dt;
     this.clockTime += still;
     this.pose = session.phase === 'title' ? 0 : Math.min(1, this.pose + still / TITLE.seconds);
     const view = this.aim(w, a, still);
@@ -206,6 +210,7 @@ export class GameScene extends Phaser.Scene {
     this.hooks.onFrame();
   }
   private lastAlpha = 1;
+  private lastFrame = performance.now();
 
   /** Where the counter panel is on screen, in CSS px. The play button is painted on it. */
   panel = { x: 0, y: 0 };
@@ -218,7 +223,8 @@ export class GameScene extends Phaser.Scene {
     const h = fit.h / zoom;
     const bottom = lerp(TITLE.middle - h / 2, lerp(w.prevCamY, w.camY, a), t);
     this.shake = Math.max(0, this.shake - dt * 22);
-    const jitter = () => (this.calm ? 0 : (Math.random() * 2 - 1) * Math.min(this.shake, MAX_SHAKE));
+    const { calm, shake } = this.hooks.settings();
+    const jitter = () => (calm || !shake ? 0 : (Math.random() * 2 - 1) * Math.min(this.shake, MAX_SHAKE));
     const cam = this.cameras.main;
     cam.setZoom(fit.scale * ratio * zoom);
     cam.centerOn(FIELD_W / 2 + jitter(), -(bottom + h / 2) + jitter());

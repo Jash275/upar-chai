@@ -12,6 +12,9 @@ export class Input {
   /** Remembers a tap shorter than one frame. */
   private shootTapped = false;
 
+  /** Another way to steer, such as tilt. Keys and touch win over it. */
+  extra: () => InputState | null = () => null;
+
   constructor(surface: HTMLElement, shootButton: HTMLElement) {
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
@@ -48,7 +51,9 @@ export class Input {
     const has = (set: Set<string>) => [...set].some((k) => this.keys.has(k));
     let move = (has(RIGHT) ? 1 : 0) - (has(LEFT) ? 1 : 0);
     if (move === 0) move = [...this.touches.values()].at(-1) ?? 0;
-    const shoot = this.keys.has('Space') || this.shootHeld || this.shootTapped;
+    const extra = this.extra();
+    if (move === 0 && extra) move = extra.move;
+    const shoot = this.keys.has('Space') || this.shootHeld || this.shootTapped || (extra?.shoot ?? false);
     this.shootTapped = false;
     return { move, shoot };
   }

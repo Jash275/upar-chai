@@ -51,3 +51,41 @@ export function lessonText(id: LessonId): string {
       return 'Kabootar ke upar kudo';
   }
 }
+
+/** The "Kaise khele" screen: picture, name, and one line each. */
+export const HOW_TO: { title: string; items: [art: string, name: string, line: string][] }[] = [
+  {
+    title: 'Yahan pair rakho',
+    items: [
+      ['chajja', 'Chajja', 'Pakka hai, hamesha tikega.'],
+      ['dori', 'Kapde ki dori', 'Jhulti hai, par girne nahi degi.'],
+      ['patra', 'Patra', 'Ek hi baar. Phir toot jaata hai.'],
+      ['trolley', 'Bamboo trolley', 'Left-right chalti hai. Rail poora raasta dikhati hai.'],
+      ['lift', 'Lift', 'Upar-neeche jaati hai, taar ke saath.'],
+      ['cloud', 'Baadal', 'Ek bounce, phir gayab.'],
+      ['cooker', 'Pressure cooker', 'Seeti bajegi aur tum bahut upar!'],
+    ],
+  },
+  {
+    title: 'Inse bacho',
+    items: [
+      ['makkhi_0', 'Makkhi', 'Upar se kudo, ya chai maaro.'],
+      ['kabootar', 'Kabootar', 'Baitha rehta hai. Upar se kudo, ya maaro.'],
+      ['kauwa_warn', 'Kauwa', 'Kaav-kaav ke baad jhapatta hai. Laal line se hato.'],
+      ['patang', 'Patang', 'Manjha kaat-ta hai. Patang ko maaro, manjha girega.'],
+      ['wire', 'Khula taar', 'Chingari band ho tab niklo.'],
+      ['storm', 'Toofani baadal', 'Laal patti dikhe toh hato, wahin bijli giregi.'],
+    ],
+  },
+  {
+    title: 'Yeh uthao',
+    items: [
+      ['chhatri', 'Chhatri', 'Upar uthati hai, phir dheere utaarti hai.'],
+      ['rocket', 'Diwali rocket', 'Seedha upar, aur kuch chhoo nahi sakta.'],
+      ['saucer', 'Saucer', 'Ek chot khud jhel leti hai.'],
+      ['adrak', 'Adrak shot', 'Teen boondein ek saath.'],
+      ['kettle', 'Kettle', 'Thodi chai wapas bharti hai.'],
+      ['biscuit', 'Biscuit', 'Jama karo, naye glass kholo.'],
+    ],
+  },
+];

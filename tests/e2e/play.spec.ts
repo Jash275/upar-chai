@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { Audio } from '../../src/audio/audio';
 import type { Session } from '../../src/session';
 
 declare global {
   interface Window {
     session: Session;
+    audio: Audio;
   }
 }
 
@@ -76,4 +78,84 @@ test('best score survives a reload', async ({ page }) => {
   await page.reload();
   await page.waitForSelector('[data-phase=title]');
   await expect(page.locator('#best-title')).toHaveText(`Best ${best}`);
+});
+
+test('pausing counts down before it moves again, and looking away pauses', async ({ page }) => {
+  await page.click('#play');
+  await page.keyboard.press('p');
+  await phase(page, 'paused');
+  await page.click('#resume');
+  await expect(page.locator('#countdown')).toHaveText('3');
+  const { time } = await state(page);
+  await phase(page, 'playing');
+  expect((await state(page)).time - time).toBeLessThan(1);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await phase(page, 'paused');
+});
+
+test('music plays only during a run', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'Playwright WebKit on Windows has no Web Audio');
+  const status = () => page.evaluate(() => window.audio.status);
+  expect(await status()).toEqual({ context: 'none', music: false });
+  await page.click('#play');
+  await expect.poll(async () => (await status()).music).toBe(true);
+  await page.click('#pause');
+  await expect.poll(async () => (await status()).music).toBe(false);
+  await page.click('#restart');
+  await expect.poll(async () => (await status()).music).toBe(true);
+  await fall(page);
+  await expect.poll(async () => (await status()).music).toBe(false);
+});
+
+test('a challenge link gives the same tower and shows the score to beat', async ({ page }) => {
+  await page.goto('/?seed=77&beat=640');
+  await page.waitForSelector('[data-phase=title]');
+  await expect(page.locator('#title-note')).toHaveText('Dost ka score 640 m');
+  expect(await page.evaluate(() => window.session.world.seed)).toBe(77);
+  await page.click('#play');
+  await fall(page);
+  await expect(page.locator('#card-news')).toContainText('Dost ka score 640 m');
+  await page.click('#share');
+  await expect(page.locator('#sharing')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#sharing')).toBeHidden();
+  await page.click('#again');
+  expect(await page.evaluate(() => window.session.world.seed)).toBe(77);
+});
+
+test('the daily run uses the day as its seed', async ({ page }) => {
+  await page.click('#daily');
+  await phase(page, 'playing');
+  const day = await page.evaluate(() => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10).replaceAll('-', ''));
+  expect(await page.evaluate(() => window.session.world.seed)).toBe(Number(day));
+  await fall(page);
+  await expect(page.locator('#card-news')).toContainText('Aaj ki Chai');
+});
+
+test('menus work with the keyboard alone, and settings are kept', async ({ page }) => {
+  await page.locator('[data-open=settings]').first().focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#settings')).toBeVisible();
+  await page.locator('[name=leftHanded]').focus();
+  await page.keyboard.press('Space');
+  await page.locator('[name=music]').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#settings')).toBeHidden();
+  await phase(page, 'title'); // the keys above must not have started a run
+  await page.reload();
+  await page.waitForSelector('[data-phase=title]');
+  await expect(page.locator('body')).toHaveClass(/left-handed/);
+  await expect(page.locator('[name=music]')).toHaveValue('75');
+});
+
+test('plays on when storage is blocked', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get: () => { throw new Error('blocked'); } });
+  });
+  await page.reload();
+  await page.waitForSelector('[data-phase=title]');
+  await page.click('#play');
+  await fall(page);
+  await expect(page.locator('#again')).toBeVisible();
 });

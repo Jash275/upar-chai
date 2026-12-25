@@ -9,7 +9,17 @@
   <body data-phase="loading">
     <div id="game"></div>
 
-    <button id="play" class="paint big">Chalo upar</button>
+    <div id="title">
+      <button id="play" class="paint big">Chalo upar</button>
+      <p id="title-note"></p>
+      <button id="daily" class="paint">Aaj ki Chai<small id="daily-best"></small></button>
+    </div>
+    <nav aria-label="Menu">
+      <button data-open="shelf"><svg viewBox="0 0 24 24"><path d="M5 4h14l-2 16H7zM6 10h12" /></svg>Glass</button>
+      <button data-open="tasks"><svg viewBox="0 0 24 24"><path d="M4 6l2 2 3-4M13 6h7M4 16l2 2 3-4M13 16h7" /></svg>Kaam</button>
+      <button data-open="how"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 5.500 4c-1.200.6-1.500 1.300-1.500 2.500M12 19.500v.1" /></svg>Kaise khele</button>
+      <button data-open="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4v6M8 14v6" /></svg>Setting</button>
+    </nav>
 
     <div id="hud">
       <div id="strip">
@@ -20,16 +30,17 @@
       </div>
       <button id="shoot" aria-label="Shoot"><svg viewBox="0 0 20 28"><path d="M10 2.500c3 6 7 9 7 14.500a7 7 0 0 1-14 0C3 11.500 7 8.500 10 2.500z" /></svg></button>
     </div>
+    <p id="countdown" role="status" hidden></p>
 
     <aside id="controls" class="board">
       <h2>Kaise khele</h2>
       <p><kbd><svg viewBox="0 0 24 24"><path d="M20 12H5M11 5l-7 7 7 7" /></svg></kbd><kbd><svg viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7" /></svg></kbd> ya <kbd>A</kbd><kbd>D</kbd> chalo</p>
       <p><kbd class="wide">Space</kbd> chai ki boond maro</p>
-      <p><kbd>P</kbd> ruko</p>
+      <p><kbd>P</kbd> ruko <kbd>M</kbd> awaaz band</p>
       <p id="best-title"></p>
     </aside>
     <aside id="goals" class="board">
-      <h2>Aaj ke kaam</h2>
+      <h2>Kaam</h2>
       <ul id="goals-side" class="goals"></ul>
     </aside>
 
@@ -38,7 +49,9 @@
         <h2>Ruko</h2>
         <button id="resume" class="paint big">Aage chalo</button>
         <button id="restart" class="paint">Phir se</button>
-        <button id="leave" class="paint">Ghar</button>
+        <button data-open="settings" class="paint">Setting</button>
+        <button data-open="how" class="paint">Kaise khele</button>
+        <button id="leave" class="text">Ghar jao</button>
       </div>
     </section>
 
@@ -50,6 +63,7 @@
           <img id="card-culprit" alt="" hidden />
           <p class="score"><span id="card-height"></span><small>m</small></p>
         </div>
+        <p id="card-news" hidden></p>
         <dl>
           <div><dt id="card-best-name">Best</dt><dd id="card-best"></dd></div>
           <div><dt>Zone</dt><dd id="card-zone"></dd></div>
@@ -57,10 +71,52 @@
         </dl>
         <ul id="card-goals" class="goals"></ul>
         <button id="again" class="paint big">Phir se</button>
-        <button id="home" class="text">Ghar jao</button>
+        <p class="row"><button id="share" class="text">Dost ko bhejo</button><button id="home" class="text">Ghar jao</button></p>
       </div>
     </section>
 
+    <dialog id="shelf" class="sheet" aria-labelledby="shelf-title">
+      <header><h2 id="shelf-title">Glass ki shelf</h2><p class="purse"><img src="/art/game/biscuit.svg" alt="Biscuits" /><span id="shelf-biscuits"></span></p><button data-close class="paint square" aria-label="Band karo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
+      <ul id="shelf-list"></ul>
+      <p>Sirf shakal badalti hai, chai wahi hai.</p>
+    </dialog>
+
+    <dialog id="tasks" class="sheet" aria-labelledby="tasks-title">
+      <header><h2 id="tasks-title">Teen kaam</h2><button data-close class="paint square" aria-label="Band karo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
+      <ul id="tasks-list" class="goals"></ul>
+      <p>Ginti har run mein judti rehti hai. Poora hua toh biscuit milenge.</p>
+    </dialog>
+
+    <dialog id="how" class="sheet" aria-labelledby="how-title">
+      <header><h2 id="how-title">Kaise khele</h2><button data-close class="paint square" aria-label="Band karo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
+      <p>Chai apne aap uchhalti hai. Tum use left-right le jao, aur boondein maaro. Glass mein jitni chai, utni jaan.</p>
+      <div id="how-list"></div>
+    </dialog>
+
+    <dialog id="settings" class="sheet" aria-labelledby="settings-title">
+      <header><h2 id="settings-title">Setting</h2><button data-close class="paint square" aria-label="Band karo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
+      <label class="slide">Music<input type="range" name="music" min="0" max="100" step="5" /></label>
+      <label class="slide">Awaazein<input type="range" name="effects" min="0" max="100" step="5" /></label>
+      <label class="check"><input type="checkbox" name="muted" />Sab chup</label>
+      <label class="check"><input type="checkbox" name="shake" />Chot lagne par screen hile</label>
+      <label class="check"><input type="checkbox" name="calm" />Kam halchal</label>
+      <label class="check"><input type="checkbox" name="leftHanded" />Boond ka button left mein</label>
+      <fieldset>
+        <legend>Control</legend>
+        <label class="check"><input type="radio" name="control" value="touch" />Keys ya touch</label>
+        <label class="check" id="tilt-choice"><input type="radio" name="control" value="tilt" />Phone jhukao</label>
+      </fieldset>
+      <button id="calibrate" class="paint" hidden>Seedha yahan se maano</button>
+    </dialog>
+
+    <dialog id="sharing" class="sheet" aria-labelledby="share-title">
+      <header><h2 id="share-title">Dost ko bhejo</h2><button data-close class="paint square" aria-label="Band karo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
+      <canvas id="share-card" width="1080" height="1350"></canvas>
+      <p>Link se dost wahi raasta khelega, aur tumhari line dekhega.</p>
+      <p class="row"><button id="share-send" class="paint" style="--fill: var(--warm)">Card bhejo</button><button id="share-link" class="paint">Link copy karo</button></p>
+    </dialog>
+
+    <p id="toast" role="status"></p>
     <p id="broken">Is browser mein WebGL nahi chal raha. Doosre browser mein try karo.</p>
     <script type="module" src="/src/main.ts"></script>
   </body>

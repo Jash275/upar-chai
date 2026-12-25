@@ -1,11 +1,14 @@
 import { World, type RunOptions } from './sim/world';
 
-export type Phase = 'title' | 'playing' | 'paused' | 'over';
+export type Phase = 'title' | 'playing' | 'paused' | 'countdown' | 'over';
+const COUNTDOWN = 3;
 
 /** Which screen we are on, and the run in progress. Every run is a new World. */
 export class Session {
   phase: Phase = 'title';
   world: World;
+  /** Seconds left before a paused run moves again. */
+  countdown = 0;
 
   constructor(private readonly newSeed: () => number, private readonly options: () => RunOptions = () => ({})) {
     this.world = this.freshWorld();
@@ -22,11 +25,21 @@ export class Session {
   }
 
   pause(): void {
-    if (this.phase === 'playing') this.phase = 'paused';
+    if (this.phase === 'playing' || this.phase === 'countdown') this.phase = 'paused';
   }
 
+  /** 3, 2, 1: time to find the controls again. */
   resume(): void {
-    if (this.phase === 'paused') this.phase = 'playing';
+    if (this.phase !== 'paused') return;
+    this.phase = 'countdown';
+    this.countdown = COUNTDOWN;
+  }
+
+  /** Call every frame. */
+  tick(seconds: number): void {
+    if (this.phase !== 'countdown') return;
+    this.countdown -= seconds;
+    if (this.countdown <= 0) this.phase = 'playing';
   }
 
   home(): void {

@@ -40,7 +40,7 @@ export class Backdrop {
   private readonly weather: Phaser.GameObjects.Graphics;
   private time = 0;
 
-  constructor(private readonly scene: Phaser.Scene, private readonly calm: boolean) {
+  constructor(private readonly scene: Phaser.Scene, private readonly calm: () => boolean) {
     const make = (depth: number) => () => image(scene, 'gully', 'wall', depth);
     this.pieces = new Pool(make(NEAR));
     this.sides = new Pool(make(SIDES));
@@ -156,7 +156,7 @@ export class Backdrop {
 
   private fireworks(view: View, alpha: number): void {
     for (let k = 0; k < 2; k++) {
-      const clock = this.calm ? 0.6 : this.time / FIREWORK.every + k * 0.5;
+      const clock = this.calm() ? 0.6 : this.time / FIREWORK.every + k * 0.5;
       const shot = Math.floor(clock) + k * 100;
       const t = (clock - Math.floor(clock)) * (FIREWORK.every / FIREWORK.life);
       if (t > 1) continue;
