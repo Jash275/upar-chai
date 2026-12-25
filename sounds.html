@@ -3,7 +3,7 @@
   <!-- Listening page for development. It is not part of the release build. -->
   <head>
     <meta charset="utf-8" />
-    <title>Upar Chai sounds</title>
+    <title>GLIMB sounds</title>
     <style>body { font: 18px system-ui; margin: 32px; max-width: 760px; } button { font: inherit; margin: 5px; padding: 10px 16px; }</style>
   </head>
   <body>
@@ -14,7 +14,7 @@
     <div id="music"></div>
     <script type="module">
       import { EFFECTS } from '/src/audio/effects.ts';
-      import { Music, playStep } from '/src/audio/music.ts';
+      import { Music, playStep, STEP } from '/src/audio/music.ts';
       import { ZONES } from '/src/sim/tuning.ts';
       let ctx, band;
       const button = (into, label, act) => {
@@ -43,7 +43,7 @@
       window.measureAll = async () => {
         const out = {};
         for (const [name, play] of Object.entries(EFFECTS)) out[name] = await measure(3, (ctx) => play({ ctx, out: ctx.destination, t: 0.01, k: 1 }));
-        for (const [i, z] of ZONES.entries()) out[`music ${z.id}`] = await measure(8, (ctx) => { for (let s = 0; s < 24; s++) playStep({ ctx, out: ctx.destination, t: 0.01 + s * 0.29, k: 1 }, s, i); });
+        for (const [i, z] of ZONES.entries()) out[`music ${z.id}`] = await measure(8, (ctx) => { for (let s = 0; s < 24; s++) playStep({ ctx, out: ctx.destination, t: 0.01 + s * STEP, k: 1 }, s, i); });
         return out;
       };
     </script>

@@ -2,7 +2,7 @@ import { LOOKS, type LookId } from '../names';
 import type { World } from '../sim/world';
 import { collect, countHeight, firstGoals, type Progress } from './goals';
 
-const KEY = 'upar-flame';
+const KEY = 'glimb';
 
 export type Control = 'touch' | 'tilt' | 'head';
 export interface Settings {

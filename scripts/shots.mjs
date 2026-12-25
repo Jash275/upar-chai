@@ -75,8 +75,14 @@ const scenes = {
     await until(page, 90);
     await page.evaluate(() => { const w = session.world; w.player.flame = 1; w.player.safe = 0; w.player.vy = 200; w.enemies.push({ ...foe('moth', w.player.x, w.player.y + 40), id: 9e5 }); });
     await page.waitForFunction(() => session.world.over);
-    await page.waitForTimeout(350);
+    await page.waitForTimeout(600);
   }],
+  fell: ['?bot&seed=14&from=1500', async (page) => {
+    await page.click('#play'); await until(page, 1640);
+    await page.evaluate(() => { const w = session.world; w.platforms.length = 0; w.player.vy = -900; });
+    await page.waitForFunction(() => session.world.over); await page.waitForTimeout(560);
+  }],
+  moon: zone(5120, 9), edge: ['?bot&seed=5&from=250', async (page) => { await page.click('#play'); await until(page, 300); }],
   over: ['?bot&seed=11', async (page) => {
     await page.click('#play');
     await until(page, 90);
@@ -86,7 +92,7 @@ const scenes = {
   }],
 };
 const wanted = process.argv.slice(2);
-const sheet = ['daily', 'shelf', 'how', 'share', 'title', 'cellar', 'clockwork', 'dying', 'over', 'library', 'belfry', 'storm', 'aurora', 'stars'];
+const sheet = ['daily', 'shelf', 'how', 'share', 'title', 'cellar', 'clockwork', 'dying', 'fell', 'moon', 'edge', 'over', 'library', 'belfry', 'storm', 'aurora', 'stars'];
 // Small and landscape phones only need the screens whose layout can break.
 const needed = (size, name) => size === 'phone' || (size === 'desk' ? sheet.includes(name) : ['title', 'daily', 'over', 'cellar', 'pause', 'settings'].includes(name));
 const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });

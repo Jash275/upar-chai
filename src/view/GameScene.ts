@@ -23,6 +23,8 @@ const DEPTH = { sign: -30, prompt: -25, light: -20, glow: -19, platform: 10, fir
 const TITLE = { zoom: 1.5, middle: 75, height: 780, seconds: 0.7, glim: 1.45, name: 335 };
 /** Seconds the screen takes to go dark after a run, and how dark. */
 const DARKEN = { seconds: 0.5, alpha: 0.72 };
+/** After a run the camera sinks to the lanterns Glim lit, at most this far, in this many seconds. */
+const LOOK_BACK = { most: 620, seconds: 0.8 };
 const MAX_SHAKE = 6;
 const FREEZE = { hit: 0.06, stomp: 0.04 };
 
@@ -75,6 +77,7 @@ export class GameScene extends Phaser.Scene {
   private pose = 0;
   /** 0 in play, 1 when the run is over and only the lit path still shows. */
   private night = 0;
+  private back = 0;
   private shake = 0;
   private clockTime = 0;
 
@@ -184,6 +187,7 @@ export class GameScene extends Phaser.Scene {
       this.paintRun();
       this.glim.reset();
       this.night = 0;
+      this.back = 0;
       this.controls.ignoreShot();
       this.shake = 0;
     }
@@ -218,7 +222,12 @@ export class GameScene extends Phaser.Scene {
     const t = this.pose * this.pose * (3 - 2 * this.pose);
     const zoom = lerp(Math.min(TITLE.zoom, fit.h / TITLE.height), 1, t);
     const h = fit.h / zoom;
-    const bottom = lerp(TITLE.middle - h / 2, lerp(w.prevCamY, w.camY, a), t);
+    const over = this.session.phase === 'over';
+    this.back = over ? Math.min(1, this.back + dt / LOOK_BACK.seconds) : 0;
+    const path = this.platforms.pathY;
+    const climb = lerp(w.prevCamY, w.camY, a);
+    const down = path === undefined || this.hooks.settings().calm ? 0 : clamp(climb - (path - h / 2), 0, Math.min(LOOK_BACK.most, Math.max(0, climb + 200)));
+    const bottom = lerp(TITLE.middle - h / 2, climb - down * this.back * this.back * (3 - 2 * this.back), t);
     this.shake = Math.max(0, this.shake - dt * 22);
     const { calm, shake } = this.hooks.settings();
     const jitter = () => (calm || !shake ? 0 : (Math.random() * 2 - 1) * Math.min(this.shake, MAX_SHAKE));
@@ -226,7 +235,7 @@ export class GameScene extends Phaser.Scene {
     cam.setZoom(fit.scale * ratio * zoom);
     cam.centerOn(FIELD_W / 2 + jitter(), -(bottom + h / 2) + jitter());
     this.title.setPosition(FIELD_W / 2, -TITLE.name - 900 * this.pose * this.pose).setVisible(this.pose < 1);
-    this.night = this.session.phase === 'over' ? Math.min(1, this.night + dt / DARKEN.seconds) : 0;
+    this.night = over ? Math.min(1, this.night + dt / DARKEN.seconds) : 0;
     this.dark.clear();
     if (this.night) this.dark.fillStyle(0x07060f, this.night * DARKEN.alpha).fillRect(-fit.side - 20, -bottom - h - 20, fit.w + 40, h + 40);
     this.panel = { x: window.innerWidth / 2, y: window.innerHeight - (-146 - bottom) * fit.scale * zoom };

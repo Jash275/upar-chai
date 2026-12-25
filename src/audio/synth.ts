@@ -113,3 +113,10 @@ export function pluck(s: Stage, hz: number, gain: number, at = 0): void {
   src.connect(g).connect(s.out);
   src.start(s.t + at);
 }
+
+/** One tooth of a music box: a pure note, a bright overtone that dies fast, and the pin letting go. */
+export function box(s: Stage, hz: number, gain: number, at = 0, dur = 1.5): void {
+  tone(s, { from: hz, dur, gain, at, attack: 0.003 });
+  tone(s, { from: hz * 4.05, dur: dur * 0.2, gain: gain * 0.22, at, attack: 0.002 });
+  hiss(s, { filter: 'highpass', from: 5000, dur: 0.012, gain: gain * 0.16, at });
+}

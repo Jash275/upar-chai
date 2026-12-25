@@ -79,7 +79,7 @@ const toBlob = (canvas: HTMLCanvasElement) => new Promise<Blob>((done, fail) => 
 
 /** Phone share sheet if there is one, otherwise a download. Returns what happened, for the message. */
 export async function sendCard(canvas: HTMLCanvasElement, data: ShareData): Promise<string> {
-  const file = new File([await toBlob(canvas)], `upar-flame-${data.metres}m.png`, { type: 'image/png' });
+  const file = new File([await toBlob(canvas)], `glimb-${data.metres}m.png`, { type: 'image/png' });
   const message = { files: [file], text: `My flame climbed ${data.metres} m. Can you climb higher? ${data.link}` };
   if (navigator.canShare?.(message)) {
     try {

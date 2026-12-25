@@ -7,7 +7,7 @@ import { flameSvg } from '../view/flame';
 import { art, goalRows } from './panels';
 
 const el = (id: string) => document.getElementById(id)!;
-const CARD_DELAY = 500;
+const CARD_DELAY = 650;
 const SHOW_STREAK_FROM = 3;
 
 /** Everything the run-over card shows that is not in the world itself. */

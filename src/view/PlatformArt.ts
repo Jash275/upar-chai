@@ -10,6 +10,8 @@ const FLARE = 0.5;
 const MAX_GLOWS = 12;
 const COLD = { line: 0x7b85cf, rope: 0xa9b1f2 };
 const WARM = { line: 0xd98a4a, rope: 0xffe59a };
+/** How many lit platforms the end of a run looks back at. */
+const PATH = 14;
 /** Height of the picture of each stretchy platform. */
 const TALL: Partial<Record<PlatformKind, number>> = { ledge: 24, cracked: 24, cart: 31, lift: 24 };
 
@@ -24,6 +26,8 @@ export class PlatformArt {
   private readonly dips = new Map<number, number>();
   /** Lanterns lit in this run, and how long they have burnt. Looks only, the rules never see it. */
   private readonly lit = new Map<number, number>();
+  /** The newest lit platforms, kept after the world has forgotten them, so the path can be shown at the end. */
+  private readonly path: Platform[] = [];
   private time = 0;
 
   constructor(scene: Phaser.Scene, private readonly depth: number, private readonly litDepth: number, glowDepth: number) {
@@ -39,6 +43,12 @@ export class PlatformArt {
     return this.lit.size;
   }
 
+  /** Middle height of the last few lit platforms, if there are any. */
+  get pathY(): number | undefined {
+    const last = this.path.slice(-6);
+    return last.length ? last.reduce((sum, p) => sum + p.homeY, 0) / last.length : undefined;
+  }
+
   land(id: number, kind: PlatformKind): void {
     this.dips.set(id, DIP);
     if (kind !== 'hearth' && !this.lit.has(id)) this.lit.set(id, 0);
@@ -47,6 +57,7 @@ export class PlatformArt {
   reset(): void {
     this.dips.clear();
     this.lit.clear();
+    this.path.length = 0;
   }
 
   /** dark: 0 in play, 1 when only the lit path still shows. */
@@ -58,12 +69,16 @@ export class PlatformArt {
       if (left > dt) this.dips.set(id, left - dt);
       else this.dips.delete(id);
     }
+    const gone = dark ? this.path.filter((p) => !platforms.includes(p) && p.kind !== 'smoke' && !p.broken) : [];
     let glows = MAX_GLOWS;
     // Newest first: platforms are kept from low to high.
-    for (let i = platforms.length - 1; i >= 0; i--) {
-      const p = platforms[i];
+    for (const p of [...gone, ...platforms].reverse()) {
       if (p.kind === 'hearth') continue;
       const burnt = this.lit.get(p.id);
+      if (burnt === 0) {
+        this.path.push(p);
+        if (this.path.length > PATH) this.path.shift();
+      }
       if (burnt !== undefined) this.lit.set(p.id, burnt + dt);
       this.one(p, a, appear, burnt, dark && burnt !== undefined ? this.litDepth : this.depth, burnt !== undefined && glows > 0 && glows-- > 0);
     }

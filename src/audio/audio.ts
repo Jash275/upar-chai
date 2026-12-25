@@ -1,4 +1,5 @@
 import type { SimEvent } from '../sim/events';
+import type { EnemyKind } from '../sim/enemies';
 import type { World } from '../sim/world';
 import { EFFECTS, type EffectName } from './effects';
 import { Music } from './music';
@@ -11,12 +12,20 @@ export interface Volumes {
 }
 
 const NEARBY = 420;
+/** How close a quiet creature has to be before it is heard, in px. */
+const EARSHOT = 260;
+/** Steps of the lantern chime as a streak grows, in semitones: they always fit the music. */
+const CHIME = [0, 3, 5, 7, 10, 12, 15, 17, 19];
+/** The voice of each creature. The pipe and the cloud speak through their warnings. */
+const VOICE: Partial<Record<EnemyKind, EffectName>> = { moth: 'flutter', toad: 'croak', bat: 'squeak', wisp: 'ice' };
 const PICKUP_SOUND = { skylantern: 'pickup', triple: 'pickup', firework: 'firework', shield: 'shield', oil: 'oil' } as const;
 
 /** All sound. Silent until unlock() is called from a tap or a key press. */
 export class Audio {
   private live?: { ctx: AudioContext; effects: GainNode; world: GainNode; music: GainNode; band: Music };
   private world?: World;
+  private readonly lit = new Set<number>();
+  private readonly heard = new Set<number>();
 
   constructor(private readonly volumes: () => Volumes) {}
 
@@ -65,8 +74,20 @@ export class Audio {
   play(name: EffectName, pitch = 1, inWorld = true): void {
     if (!this.live || this.live.ctx.state !== 'running') return;
     const { ctx, world, effects } = this.live;
-    // A little different every time, so repeats do not tire the ear.
-    EFFECTS[name]({ ctx, out: inWorld ? world : effects, t: ctx.currentTime, k: pitch * (0.95 + Math.random() * 0.1) });
+    // A little different every time, so repeats do not tire the ear. Notes stay in tune.
+    const drift = name === 'lantern' ? 1 : 0.95 + Math.random() * 0.1;
+    EFFECTS[name]({ ctx, out: inWorld ? world : effects, t: ctx.currentTime, k: pitch * drift });
+  }
+
+  /** Call every frame of a run: each moth, toad and wisp makes its sound once, when Glim comes near. */
+  listen(w: World): void {
+    if (!this.live) return;
+    for (const e of w.enemies) {
+      const voice = VOICE[e.kind];
+      if (!voice || e.kind === 'bat' || this.heard.has(e.id) || Math.hypot(e.x - w.player.x, e.y - w.player.y) > EARSHOT) continue;
+      this.heard.add(e.id);
+      this.play(voice);
+    }
   }
 
   /** Call when a run starts, resumes, pauses or ends. */
@@ -75,6 +96,10 @@ export class Audio {
     const { ctx, band, world: bus } = this.live;
     const fresh = this.world !== world;
     this.world = world;
+    if (fresh) {
+      this.lit.clear();
+      this.heard.clear();
+    }
     if (running) {
       if (fresh) band.setZone(world.zone);
       band.start(fresh);
@@ -90,19 +115,29 @@ export class Audio {
     else void this.live.ctx.resume();
   }
 
+  private call(kind: EnemyKind): void {
+    const voice = VOICE[kind];
+    if (voice) this.play(voice, 1.15);
+  }
+
   react(e: SimEvent, w: World): void {
     switch (e.type) {
       case 'landed':
-        return e.bellows ? this.play('bellows') : this.play('bounce', 1 + Math.min(w.streak, 14) * 0.028);
+        this.play(e.bellows ? 'bellows' : 'bounce');
+        if (e.platform === 'hearth' || this.lit.has(e.id)) return;
+        this.lit.add(e.id);
+        return this.play('lantern', 2 ** (CHIME[Math.min(w.streak, CHIME.length - 1)] / 12));
       case 'broke':
-        return this.play(e.platform === 'smoke' ? 'smoke' : 'tin');
+        return this.play(e.platform === 'smoke' ? 'smoke' : 'crack');
       case 'shot':
-        return this.play('shot');
+        return this.play('spark');
       case 'stomped':
-        return this.play('stomp');
+        this.play('stomp');
+        return this.call(e.enemy);
       case 'shotDown':
       case 'smashed':
-        return this.play('pop');
+        this.play('pop');
+        return this.call(e.enemy);
       case 'hit':
         return this.play('hit');
       case 'blocked':
@@ -117,13 +152,13 @@ export class Audio {
         return this.play('learned');
       case 'warned':
         if (Math.abs(e.y - w.player.y) > NEARBY * (e.enemy === 'raincloud' ? 2 : 1)) return;
-        return this.play(e.enemy === 'bat' ? 'caw' : e.enemy === 'pipe' ? 'buzz' : 'rumble');
+        return this.play(e.enemy === 'bat' ? 'squeak' : e.enemy === 'pipe' ? 'pipe' : 'rumble');
       case 'struck':
         return this.play('thunder');
       case 'zoneEntered':
         return this.live?.band.setZone(e.index);
       case 'runOver':
-        return this.play('over');
+        return this.play('out');
     }
   }
 }

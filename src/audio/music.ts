@@ -1,45 +1,78 @@
-import { hiss, noiseBuffer, pluck, tone, type Stage } from './synth';
+import { box, hiss, noiseBuffer, pluck, tone, type Stage } from './synth';
 
-const BPM = 104;
-/** Eighth notes. Two bars of four beats make one line of the tune. */
-const STEP = 60 / BPM / 2;
+/** A slow waltz: three beats of two steps in a bar. */
+const BPM = 88;
+export const STEP = 60 / BPM / 2;
+const BAR = 6;
 const AHEAD = 0.3;
-const SA = 261.63;
-/** Semitones above Sa for the notes Sa Re Ga Ma Pa Dha Ni Sa. */
-const SCALE = [0, 2, 4, 5, 7, 9, 10, 12, 14, 16];
+const D = 293.66;
+const _ = null;
 
-/** Tune in scale steps, one entry per eighth note, null is a rest. Four lines of 16. */
+/** The tune, in semitones above D. One line is two bars and one chord. */
 const TUNE: (number | null)[] = [
-  4, null, 4, 5, 4, null, 2, null, 1, null, 2, 3, 2, null, null, null,
-  2, null, 3, 4, 5, null, 4, null, 3, 2, 1, null, 0, null, null, null,
-  7, null, 7, 6, 5, null, 4, null, 5, 6, 5, 4, 3, null, 2, null,
-  4, null, 3, 2, 1, null, 2, null, 0, null, 0, null, 0, null, null, null,
+  7, _, 3, _, 5, _, 7, _, _, _, 12, _,
+  10, _, 8, _, 7, _, 5, _, _, _, _, _,
+  3, _, 7, _, 10, _, 12, _, _, _, 10, _,
+  7, _, 5, _, 2, _, 5, _, _, _, _, _,
+  5, _, 8, _, 12, _, 15, _, _, _, 12, _,
+  14, _, 12, _, 7, _, 3, _, _, _, _, _,
+  3, _, 5, _, 8, _, 7, _, _, _, 5, _,
+  2, _, 5, _, 2, _, -1, _, _, _, _, _,
 ];
-const REPLY: (number | null)[] = [null, null, 7, null, null, 8, null, 7, null, null, 6, null, 7, null, 9, 8];
-/** Keherwa, the eight-beat groove of film songs: dha ge na ti, na ka dhi na. */
-const LOW = [1, 0.6, 0, 0, 0, 0, 0.8, 0];
-const HIGH = [1, 0, 0.8, 0.45, 0.7, 0.35, 0.8, 0.7];
+/** D minor, B flat, F, C, G minor, D minor, B flat, A. */
+const CHORDS = [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5], [-7, -4, 0], [0, 3, 7], [-4, 0, 3], [-5, -1, 2]];
+const PICKING = [0, 1, 2, 1, 2, 1];
 
-const hz = (note: number, octave = 0) => SA * 2 ** (SCALE[note] / 12 + octave);
+const hz = (semitones: number, octave = 0) => D * 2 ** (semitones / 12 + octave);
 
-/** Plays one eighth note of the loop. Layers join as the climb goes on. */
+/** Which parts play in each zone, from The Cellar to The Stars. */
+const PARTS: { pluck?: number; bass?: number; tick?: number; bell?: number; echo?: number; wide?: true }[] = [
+  {},
+  { pluck: 0.1 },
+  { pluck: 0.13, bass: 0.13, tick: 0.09 },
+  { pluck: 0.13, bass: 0.15, bell: 0.1 },
+  { pluck: 0.16, bass: 0.2, bell: 0.08 },
+  { pluck: 0.11, bass: 0.13, echo: 0.09 },
+  { echo: 0.1, wide: true },
+];
+
+/** The same stage, heard from one side. */
+function aside(s: Stage, pan: number): Stage {
+  const p = s.ctx.createStereoPanner();
+  p.pan.value = pan;
+  p.connect(s.out);
+  return { ...s, out: p };
+}
+
+/** Plays one step of the loop. Parts join as the climb goes on, and fall away again under the stars. */
 export function playStep(s: Stage, step: number, zone: number): void {
-  const beat = step % 8;
-  const note = TUNE[step % TUNE.length];
-  if (note !== null) pluck(s, hz(note), 0.5);
-  // Dayan: a short ringing tap.
-  if (HIGH[beat]) tone(s, { from: 415, to: 392, dur: 0.11, gain: 0.13 * HIGH[beat] });
-  // Bayan: the low drum that bends.
-  if (zone >= 1 && LOW[beat]) tone(s, { from: 92, to: 66, dur: 0.3, gain: 0.5 * LOW[beat] });
-  // Ghungroo.
-  if (zone >= 2 && beat % 2) hiss(s, { filter: 'highpass', from: 7000, dur: 0.05, gain: 0.09 });
-  // Harmonium chord, breathing once a bar.
-  if (zone >= 3 && beat === 0) {
-    const root = step % 32 < 16 ? 0 : 3;
-    for (const n of [root, root + 2, root + 4]) tone(s, { type: 'triangle', from: hz(n, -1), dur: STEP * 7.6, gain: 0.05, attack: 0.3 });
+  const parts = PARTS[zone];
+  const at = step % TUNE.length;
+  const line = Math.floor(at / (2 * BAR));
+  const chord = CHORDS[line];
+  const inLine = at % (2 * BAR);
+  const beat = at % BAR;
+
+  // Under the stars every other line is left empty.
+  const note = parts.wide && line % 2 ? null : TUNE[at];
+  if (note !== null) {
+    box(parts.wide ? aside(s, -0.45) : s, hz(note, 1), 0.17, 0, parts.wide ? 2.6 : 1.7);
+    if (parts.echo) box(parts.wide ? aside(s, 0.6) : s, hz(note, 2), parts.echo * 0.7, STEP * 3, 2);
   }
-  const answer = REPLY[step % REPLY.length];
-  if (zone >= 5 && answer !== null) pluck(s, hz(answer, 1), 0.2);
+  if (inLine === 0) {
+    // The low warm pad breathes once in every line.
+    const long = STEP * 2 * BAR;
+    for (const n of chord) tone(s, { type: 'triangle', from: hz(n, -1), dur: long * 1.1, gain: parts.wide ? 0.05 : 0.038, attack: long * 0.35, hold: 0.6 });
+    tone(s, { from: hz(chord[0], chord[0] < -3 ? -1 : -2), dur: long * 1.1, gain: 0.09, attack: long * 0.2, hold: 0.6 });
+    // A bell far below.
+    if (parts.bell) for (const [k, g] of [[1, 1], [2.4, 0.4], [3.9, 0.16]]) tone(s, { from: hz(chord[0], 0) * k, dur: 3.4 / k, gain: parts.bell * g });
+  }
+  if (parts.pluck) pluck(s, hz(chord[PICKING[beat]]), parts.pluck * (beat === 0 ? 1.2 : 0.85));
+  if (parts.bass && beat === 0) pluck(s, hz(chord[0], -1), parts.bass);
+  // The clock: tick on the beat, tock between.
+  if (parts.tick && beat % 2 === 0) {
+    hiss(s, { filter: 'bandpass', from: beat % 4 ? 1500 : 2100, q: 5, dur: 0.03, gain: parts.tick * 5 });
+  }
 }
 
 /** Schedules the loop a little ahead of time. Nothing keeps sounding after stop(). */
@@ -83,7 +116,7 @@ export class Music {
     this.stopRain();
   }
 
-  /** In the storm the band plays behind a wall of rain. */
+  /** In the storm the music plays behind a wall of rain. */
   setZone(zone: number, storm = zone === 4): void {
     this.zone = zone;
     this.tone.frequency.setTargetAtTime(storm ? 750 : 18000, this.ctx.currentTime, 0.8);

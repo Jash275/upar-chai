@@ -90,6 +90,7 @@ const scene = new GameScene(session, input, {
       if (session.phase === 'title') fillTitle();
       el('mode-tag').hidden = mode !== 'daily';
     }
+    if (session.phase === 'playing') audio.listen(session.world);
     screens.show(session, end, scene.lanterns);
     el('title').style.translate = `calc(${scene.panel.x}px - 50%) calc(${scene.panel.y}px - 50%)`;
   },
