@@ -12,6 +12,9 @@ const INDEX = {
   '#B47C2B': '#00B800', // rust: warm printed over 28% ink
   '#E8D8B5': '#E8F2E8', // tint 1: 91% paper, 4% warm, 5% ink
   '#DAC69F': '#D0E6D0', // tint 2: 82% paper, 8% warm, 10% ink
+  '#E2DCBD': '#EBEBFF', // sky tint 1: 92% paper, 8% cool
+  '#CDD1B5': '#D1D1FF', // sky tint 2: 82% paper, 18% cool
+  '#F1BF68': '#66FF66', // glow: 40% paper, 60% warm, for moon and stars
 };
 const PAD = 2;
 const WIDTH = 2048;

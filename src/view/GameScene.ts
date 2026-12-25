@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Input } from '../input/input';
-import { GAME_NAME, lessonText, ZONE_NAMES } from '../names';
+import { GAME_NAME, type GlassId, lessonText, ZONE_NAMES } from '../names';
 import type { Session } from '../session';
 import type { LessonId, SimEvent } from '../sim/events';
 import { clamp, lerp } from '../sim/geometry';
@@ -29,6 +29,7 @@ export interface Marker {
 
 export interface SceneHooks {
   markers(): Marker[];
+  glass(): GlassId;
   onEvent(event: SimEvent, world: World): void;
   onFrame(): void;
 }
@@ -81,7 +82,7 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     const cam = this.cameras.main.setBackgroundColor(INK.paper);
     this.inks = cam.filters.external.add(new InkFilter(cam)) as InkFilter;
-    this.backdrop = new Backdrop(this);
+    this.backdrop = new Backdrop(this, this.calm);
     this.buildTapri();
     this.buildSigns();
     this.platforms = new PlatformArt(this, DEPTH.platform);
@@ -200,7 +201,7 @@ export class GameScene extends Phaser.Scene {
     this.pose = session.phase === 'title' ? 0 : Math.min(1, this.pose + still / TITLE.seconds);
     const view = this.aim(w, a, still);
     this.drawWorld(w, a, still);
-    this.backdrop.update(view, w.topY / PX_PER_M);
+    this.backdrop.update(view, w.topY / PX_PER_M, w.wind, still);
     this.inks.setHeight(w.topY / PX_PER_M);
     this.hooks.onFrame();
   }
@@ -234,6 +235,7 @@ export class GameScene extends Phaser.Scene {
     this.paintLessons(w, dt, appear);
     this.hangSigns(w);
 
+    this.glass.wear(this.hooks.glass());
     const p = w.player;
     const x = lerp(p.prevX, p.x, a);
     const y = -lerp(p.prevY, p.y, a);

@@ -6,7 +6,7 @@ import './ui/style.css';
 import Phaser from 'phaser';
 import { makeBot } from './bots/bot';
 import { Input } from './input/input';
-import { GAME_NAME } from './names';
+import { GAME_NAME, type GlassId } from './names';
 import { countGoal, finishRun, loadSave, storeSave } from './save/save';
 import { Session } from './session';
 import { Screens } from './ui/screens';
@@ -32,6 +32,7 @@ if (import.meta.env.DEV && dev.has('bot')) {
 }
 
 const scene = new GameScene(session, input, {
+  glass: () => (dev.get('glass') as GlassId | null) ?? 'cutting',
   markers: () => (save.best > 0 ? [{ metres: save.best, label: 'Best' }] : []),
   onEvent(e, world) {
     countGoal(save, e);

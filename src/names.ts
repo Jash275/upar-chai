@@ -14,6 +14,17 @@ export const ZONE_NAMES: Record<ZoneId, { latin: string; hindi: string }> = {
   orbit: { latin: 'Orbit', hindi: 'अंतरिक्ष' },
 };
 
+/** Looks only. The first is free, the rest cost biscuits. Art: glass_back_<id> and glass_front_<id>. */
+export const GLASSES = [
+  { id: 'cutting', name: 'Cutting glass', cost: 0 },
+  { id: 'steel', name: 'Steel tumbler', cost: 150 },
+  { id: 'kulhad', name: 'Kulhad', cost: 300 },
+  { id: 'copper', name: 'Taambe ka cup', cost: 500 },
+  { id: 'enamel', name: 'Enamel mug', cost: 800 },
+  { id: 'thermos', name: 'Thermos ka dhakkan', cost: 1200 },
+] as const;
+export type GlassId = (typeof GLASSES)[number]['id'];
+
 export const CAUSE_TEXT: Record<DeathCause, string> = {
   fall: 'Pair phisla, chai giri',
   makkhi: 'Makkhi ne giraya',

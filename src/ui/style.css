@@ -26,7 +26,7 @@ button { font: inherit; color: var(--ink); cursor: pointer; touch-action: manipu
 .paint:hover::before { translate: 2px 2px; }
 .paint:active::before { translate: 0 0; }
 .big { --fill: var(--warm); font-size: 32px; line-height: 1.15; padding: 15px 34px 10px; }
-.square { width: 44px; height: 44px; padding: 9px; --fill: var(--warm); }
+.square { flex: none; width: 44px; height: 44px; padding: 9px; --fill: var(--warm); }
 .square::before { translate: 3px 3px; }
 .text { border: 0; background: none; padding: 10px 16px; text-decoration: underline; text-underline-offset: 4px; }
 :focus-visible { outline: 3px solid var(--cool); outline-offset: 5px; }
@@ -44,7 +44,8 @@ button { font: inherit; color: var(--ink); cursor: pointer; touch-action: manipu
 #strip { display: flex; align-items: center; gap: 18px; height: calc(62px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 14px 0 18px; background: var(--paper); border-bottom: 4px solid var(--ink); box-shadow: 0 4px var(--warm); }
 #height { flex: 1; font-size: 44px; line-height: 1; padding-top: 8px; }
 #height small { font-size: 24px; margin-left: 4px; }
-#streak { font-size: 17px; font-weight: 700; padding: 4px 10px 2px; background: var(--ink); color: var(--paper); border-radius: 3px; }
+/* A tag hung under the strip, so it never squeezes the numbers. */
+#streak { position: absolute; left: 50%; top: calc(62px + env(safe-area-inset-top)); translate: -50%; white-space: nowrap; font-size: 17px; font-weight: 700; padding: 5px 12px 3px; background: var(--ink); color: var(--paper); border-radius: 0 0 4px 4px; }
 #count { display: flex; align-items: center; gap: 7px; font-size: 26px; line-height: 1; padding-top: 6px; }
 #count img { width: 30px; margin-top: -6px; }
 #pause svg { display: block; width: 100%; }

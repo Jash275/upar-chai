@@ -7,7 +7,7 @@ import { ZONES, zoneIndexAt } from '../sim/tuning';
  * red, green and blue are the danger, warm and cool inks. The filter below swaps in the inks of
  * the current zone. Blends between two index colours stay correct, so edges are smooth.
  */
-export const INK = { paper: 0xffffff, ink: 0x000000, danger: 0xff0000, warm: 0x00ff00, cool: 0x0000ff, tint1: 0xe8f2e8, tint2: 0xd0e6d0, chai: 0x00d800, foam: 0x99ff99 };
+export const INK = { paper: 0xffffff, ink: 0x000000, danger: 0xff0000, warm: 0x00ff00, cool: 0x0000ff, tint1: 0xe8f2e8, tint2: 0xd0e6d0, sky2: 0xd1d1ff, glow: 0x66ff66, chai: 0x00d800, foam: 0x99ff99 };
 export const INK_CSS = { ink: '#000000', danger: '#ff0000', paper: '#ffffff' };
 
 const NAMES = ['paper', 'ink', 'danger', 'warm', 'cool'] as const;
@@ -16,8 +16,12 @@ type Palette = Record<(typeof NAMES)[number], string>;
 const GULLY: Palette = { paper: '#F3E4C3', ink: '#1E1A2B', danger: '#D8412F', warm: '#EFA72B', cool: '#1F7A74' };
 const CHAWL: Palette = { paper: '#FAEFD0', ink: '#1E1A2B', danger: '#D8412F', warm: '#F2B02E', cool: '#24877F' };
 const ROOFTOPS: Palette = { paper: '#F7D2A2', ink: '#241726', danger: '#CB2B22', warm: '#F2A52B', cool: '#1F5A72' };
-/** shortcut: zones above the rooftops reuse the evening inks until their art is drawn in Phase 4. */
-const PALETTES = [GULLY, CHAWL, ROOFTOPS, ROOFTOPS, ROOFTOPS, ROOFTOPS, ROOFTOPS];
+const CONSTRUCTION: Palette = { paper: '#EFBBA2', ink: '#2A1830', danger: '#C4261D', warm: '#F2AC30', cool: '#2F6E5E' };
+const MONSOON: Palette = { paper: '#86B7AB', ink: '#0F2229', danger: '#CF3526', warm: '#F3B840', cool: '#1D5563' };
+const PATANG: Palette = { paper: '#8499D6', ink: '#131233', danger: '#DB3A2A', warm: '#FFC94D', cool: '#2A3F95' };
+const ORBIT: Palette = { paper: '#A795CF', ink: '#150F28', danger: '#D42F27', warm: '#FFCB52', cool: '#3D2F86' };
+/** Same order as ZONES. */
+const PALETTES = [GULLY, CHAWL, ROOFTOPS, CONSTRUCTION, MONSOON, PATANG, ORBIT];
 
 const BLEND_METRES = 60;
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);

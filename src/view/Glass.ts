@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { clamp, lerp } from '../sim/geometry';
 import { PLAYER } from '../sim/tuning';
 import { INK } from './inks';
+import type { GlassId } from '../names';
 import { image } from './sprites';
 
 /** Glass sprite: 56 x 54, its base sits LEG above the feet. */
@@ -41,7 +42,7 @@ class Spring {
 
 /** The player: a cutting-chai glass whose liquid really moves. */
 export class Glass {
-  private readonly bodies: { root: Phaser.GameObjects.Container; legs: Phaser.GameObjects.Graphics; chai: Phaser.GameObjects.Graphics; face: Phaser.GameObjects.Image }[];
+  private readonly bodies: { root: Phaser.GameObjects.Container; legs: Phaser.GameObjects.Graphics; chai: Phaser.GameObjects.Graphics; face: Phaser.GameObjects.Image; back: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image }[];
   private readonly squash = new Spring(620, 17);
   private readonly tilt = new Spring(170, 5.5);
   private readonly slosh = new Spring(420, 5);
@@ -53,12 +54,20 @@ export class Glass {
     // Two copies, so half the glass shows on each edge while it wraps around.
     this.bodies = [0, 1].map(() => {
       const at = (frame: string) => image(scene, 'game', frame, 0).setOrigin(0.5, 0).setPosition(0, TOP);
+      const [back, front] = [at('glass_back_cutting'), at('glass_front_cutting')];
       const legs = scene.add.graphics();
       const chai = scene.add.graphics();
       const face = image(scene, 'game', 'face_rise', 0).setPosition(0, TOP + 30);
-      const root = scene.add.container(0, 0, [legs, at('glass_back'), chai, at('glass_front'), face]).setDepth(depth);
-      return { root, legs, chai, face };
+      const root = scene.add.container(0, 0, [legs, back, chai, front, face]).setDepth(depth);
+      return { root, legs, chai, face, back, front };
     });
+  }
+
+  wear(glass: GlassId): void {
+    for (const b of this.bodies) {
+      b.back.setFrame(`glass_back_${glass}`);
+      b.front.setFrame(`glass_front_${glass}`);
+    }
   }
 
   land(): void {

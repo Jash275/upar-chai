@@ -47,6 +47,7 @@ const scenes = {
   lessons: ['?seed=11', async (page) => { await page.click('#play'); await page.waitForTimeout(1600); }],
   lesson2: ['?seed=11', async (page) => { await page.click('#play'); await until(page, 12); await page.evaluate(() => { const w = session.world; w.step = () => {}; w.camY = w.prevCamY = 330; Object.assign(w.player, { x: 60, y: 520, prevX: 60, prevY: 520, vy: 300 }); }); await page.waitForTimeout(600); }],
   rocket: ['?bot&seed=11&from=400', async (page) => { await page.click('#play'); await until(page, 420); await page.evaluate(() => { session.world.player.rocket = 2.2; }); await page.waitForTimeout(700); }],
+  ...Object.fromEntries(['steel', 'kulhad', 'copper', 'enamel', 'thermos'].map((g, i) => [g, [`?seed=11&glass=${g}`, async (page) => pose(page, { chai: 3 - (i % 3), vy: 200, y: 300 })]])),
   chawl: zone(300, 5), construction: zone(1500, 3), monsoon: zone(2400, 8), patang: zone(3500, 6), orbit: zone(5000, 9),
   title: ['', async () => {}],
   gully: ['?bot&seed=11', async (page) => { await page.click('#play'); await enemyInView(page, 100); }],
@@ -65,7 +66,7 @@ const scenes = {
   }],
 };
 const wanted = process.argv.slice(2);
-const sheet = ['title', 'gully', 'rooftops', 'over'];
+const sheet = ['title', 'gully', 'rooftops', 'over', 'chawl', 'construction', 'monsoon', 'patang', 'orbit'];
 // Small and landscape phones only need the screens whose layout can break.
 const needed = (size, name) => size === 'phone' || (size === 'desk' ? sheet.includes(name) : ['title', 'over', 'gully'].includes(name));
 const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
