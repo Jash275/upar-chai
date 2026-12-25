@@ -15,6 +15,8 @@ import { PlatformArt } from './PlatformArt';
 import { ATLASES, image } from './sprites';
 import { ThingArt } from './ThingArt';
 
+/** Width inside the frame of a zone sign. */
+const SIGN_ROOM = 232;
 const DEPTH = { scenery: -20, sign: -30, prompt: -25, platform: 10, biscuit: 15, enemy: 20, shot: 25, player: 30, bits: 35, tapri: SIDES + 5 };
 /** The title frames the tapri from its counter to its awning, with the glass drawn larger. */
 const TITLE = { zoom: 1.5, middle: 75, height: 780, seconds: 0.7, glass: 1.45 };
@@ -130,7 +132,8 @@ export class GameScene extends Phaser.Scene {
       const { latin, hindi } = ZONE_NAMES[zone.id];
       const line = (text: string, y: number, size: number) =>
         this.add.text(-2, y, text, { fontFamily: 'Yatra One', fontSize: size, color: INK_CSS.ink, resolution: 3, padding: { x: 4, y: 6 } }).setOrigin(0.5);
-      const board = this.add.container(0, 0, [image(this, 'game', 'sign', 0), line(hindi, -20, 30), line(`${latin}  ${zone.from} m`, 16, 19)]);
+      const board = this.add.container(0, 0, [image(this, 'game', 'sign', 0), line(hindi, -20, 30), line(latin, 17, 23)]);
+      for (const words of board.list.slice(1) as Phaser.GameObjects.Text[]) words.setScale(Math.min(1, SIGN_ROOM / words.width));
       return { y: zone.from * PX_PER_M, board: board.setDepth(DEPTH.sign).setVisible(false) };
     });
   }

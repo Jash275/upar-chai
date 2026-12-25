@@ -4,6 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#F3E4C3" />
+    <meta name="description" content="Upar Chai: ek cutting chai ka glass, Mumbai ki gully se aasman tak. Free browser game." />
+    <meta property="og:title" content="Upar Chai" />
+    <meta property="og:description" content="Ek cutting chai ka glass, Mumbai ki gully se aasman tak. Kitna upar jaoge?" />
+    <meta property="og:type" content="website" />
+    <!-- Link previews need a full address: set VITE_SITE_URL when building for the web. -->
+    <meta property="og:image" content="%VITE_SITE_URL%/share.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./icon-48.png" type="image/png" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <title>UPAR CHAI</title>
   </head>
   <body data-phase="loading">
@@ -25,11 +35,12 @@
       <div id="strip">
         <p id="height"><span id="metres">0</span><small>m</small></p>
         <p id="streak" hidden></p>
-        <p id="count"><img src="/art/game/biscuit.svg" alt="Biscuits" /><span id="biscuits">0</span></p>
+        <p id="count"><img src="./art/game/biscuit.svg" alt="Biscuits" /><span id="biscuits">0</span></p>
         <button id="pause" class="paint square" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></svg></button>
       </div>
       <button id="shoot" aria-label="Shoot"><svg viewBox="0 0 20 28"><path d="M10 2.500c3 6 7 9 7 14.500a7 7 0 0 1-14 0C3 11.500 7 8.500 10 2.500z" /></svg></button>
     </div>
+    <canvas id="head-small" width="160" height="120" aria-hidden="true" hidden></canvas>
     <p id="countdown" role="status" hidden></p>
 
     <aside id="controls" class="board">
@@ -76,7 +87,7 @@
     </section>
 
     <dialog id="shelf" class="sheet" aria-labelledby="shelf-title">
-      <header><h2 id="shelf-title">Glass ki shelf</h2><p class="purse"><img src="/art/game/biscuit.svg" alt="Biscuits" /><span id="shelf-biscuits"></span></p><button data-close class="paint square" aria-label="Band karo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
+      <header><h2 id="shelf-title">Glass ki shelf</h2><p class="purse"><img src="./art/game/biscuit.svg" alt="Biscuits" /><span id="shelf-biscuits"></span></p><button data-close class="paint square" aria-label="Band karo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
       <ul id="shelf-list"></ul>
       <p>Sirf shakal badalti hai, chai wahi hai.</p>
     </dialog>
@@ -105,8 +116,18 @@
         <legend>Control</legend>
         <label class="check"><input type="radio" name="control" value="touch" />Keys ya touch</label>
         <label class="check" id="tilt-choice"><input type="radio" name="control" value="tilt" />Phone jhukao</label>
+        <label class="check" id="head-choice"><input type="radio" name="control" value="head" />Sar jhukao (camera)</label>
       </fieldset>
       <button id="calibrate" class="paint" hidden>Seedha yahan se maano</button>
+    </dialog>
+
+    <dialog id="head" class="sheet" aria-labelledby="head-title">
+      <header><h2 id="head-title">Sar se khelo</h2><button data-close class="paint square" aria-label="Band karo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
+      <canvas id="head-preview" width="320" height="240" hidden></canvas>
+      <p id="head-say" role="status"></p>
+      <progress id="head-progress" max="1" value="0" aria-label="Download" hidden></progress>
+      <p class="promise">Camera ka video sirf isi device par dekha jaata hai. Kahin upload ya save nahi hota.</p>
+      <p class="row"><button id="head-start" class="paint" style="--fill: var(--warm)">Camera chalu karo</button><button id="head-again" class="paint" hidden>Phir se seedha karo</button><button id="head-done" class="paint" style="--fill: var(--warm)" data-close hidden>Theek hai</button></p>
     </dialog>
 
     <dialog id="sharing" class="sheet" aria-labelledby="share-title">
