@@ -44,3 +44,22 @@ export class Pool<T extends Drawable> {
     this.seen.clear();
   }
 }
+
+/** Pooled sprites from the game atlas. put() resets everything a former user may have changed. */
+export class Parts {
+  private readonly pool: Pool<Phaser.GameObjects.Image>;
+
+  constructor(make: () => Phaser.GameObjects.Image) {
+    this.pool = new Pool(make);
+  }
+
+  /** part tells the pieces of one object apart, 0 to 99. */
+  put(id: number, frame: string, depth: number, x: number, y: number, part = 0): Phaser.GameObjects.Image {
+    return this.pool.get(id * 100 + part).setFrame(frame).setDepth(depth).setPosition(x, y)
+      .setScale(1 / scales.game).setOrigin(0.5).setRotation(0).setFlip(false, false).setAlpha(1);
+  }
+
+  sweep(): void {
+    this.pool.sweep();
+  }
+}

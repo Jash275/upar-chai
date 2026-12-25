@@ -44,6 +44,7 @@ button { font: inherit; color: var(--ink); cursor: pointer; touch-action: manipu
 #strip { display: flex; align-items: center; gap: 18px; height: calc(62px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 14px 0 18px; background: var(--paper); border-bottom: 4px solid var(--ink); box-shadow: 0 4px var(--warm); }
 #height { flex: 1; font-size: 44px; line-height: 1; padding-top: 8px; }
 #height small { font-size: 24px; margin-left: 4px; }
+#streak { font-size: 17px; font-weight: 700; padding: 4px 10px 2px; background: var(--ink); color: var(--paper); border-radius: 3px; }
 #count { display: flex; align-items: center; gap: 7px; font-size: 26px; line-height: 1; padding-top: 6px; }
 #count img { width: 30px; margin-top: -6px; }
 #pause svg { display: block; width: 100%; }
@@ -81,7 +82,7 @@ kbd svg { width: 15px; }
 .label header b { font-size: 22px; line-height: 1.1; text-align: center; }
 .scene { position: relative; width: 100%; height: 218px; border: 3px solid var(--ink); border-top: 0; overflow: hidden; background: repeating-conic-gradient(from 0deg at 50% 62%, var(--warm) 0 8deg, var(--paper) 8deg 16deg); }
 .scene #card-art { position: absolute; left: 50%; bottom: 2px; width: 216px; translate: -52%; }
-.scene #card-culprit { position: absolute; right: 20px; top: 74px; width: 62px; rotate: 12deg; }
+.scene #card-culprit { position: absolute; right: 20px; top: 74px; width: 74px; rotate: 12deg; }
 .score { position: absolute; inset: 6px 0 auto; text-align: center; font-size: 74px; line-height: 1; -webkit-text-stroke: 12px var(--paper); paint-order: stroke fill; }
 .score small { font-size: 32px; margin-left: 5px; }
 .label dl { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); border: 3px solid var(--ink); border-top: 0; text-align: center; }

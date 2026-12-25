@@ -4,7 +4,7 @@ import '@fontsource/yatra-one/devanagari-400.css';
 import '@fontsource/yatra-one/latin-400.css';
 import './ui/style.css';
 import Phaser from 'phaser';
-import { climber } from './bots/climber';
+import { makeBot } from './bots/bot';
 import { Input } from './input/input';
 import { GAME_NAME } from './names';
 import { countGoal, finishRun, loadSave, storeSave } from './save/save';
@@ -21,12 +21,18 @@ let record = false;
 
 // ?seed, ?from and ?bot are tools for screenshots and tests. The release build ignores them.
 const dev = new URLSearchParams(import.meta.env.DEV ? location.search : '');
+/** The lessons come back until a run has gone past them. */
+const LESSONS_UNTIL = 150;
 const newSeed = () => (dev.has('seed') ? Number(dev.get('seed')) : Math.floor(Math.random() * 2 ** 32));
-const session = new Session(newSeed, Number(dev.get('from') ?? 0));
+const session = new Session(newSeed, () => ({ startMetres: Number(dev.get('from') ?? 0), lessons: !dev.has('from') && !dev.has('bot') && save.best < LESSONS_UNTIL }));
 const input = new Input(surface, el('shoot'));
-if (import.meta.env.DEV && dev.has('bot')) input.read = () => climber(session.world);
+if (import.meta.env.DEV && dev.has('bot')) {
+  const bot = makeBot('strong', 1);
+  input.read = () => bot(session.world);
+}
 
 const scene = new GameScene(session, input, {
+  markers: () => (save.best > 0 ? [{ metres: save.best, label: 'Best' }] : []),
   onEvent(e, world) {
     countGoal(save, e);
     if (e.type !== 'runOver') return;

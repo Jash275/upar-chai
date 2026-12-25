@@ -1,4 +1,4 @@
-import { World } from './sim/world';
+import { World, type RunOptions } from './sim/world';
 
 export type Phase = 'title' | 'playing' | 'paused' | 'over';
 
@@ -7,12 +7,12 @@ export class Session {
   phase: Phase = 'title';
   world: World;
 
-  constructor(private readonly newSeed: () => number, private readonly startMetres = 0) {
+  constructor(private readonly newSeed: () => number, private readonly options: () => RunOptions = () => ({})) {
     this.world = this.freshWorld();
   }
 
   private freshWorld(): World {
-    return new World(this.newSeed(), this.startMetres);
+    return new World(this.newSeed(), this.options());
   }
 
   /** From the title the waiting world just starts moving, so there is no cut. */

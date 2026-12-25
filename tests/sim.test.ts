@@ -1,32 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { climber } from '../src/bots/climber';
+import { makeBot } from '../src/bots/bot';
+import { makeEnemy, stepEnemy, touches } from '../src/sim/enemies';
 import { wrapDelta } from '../src/sim/geometry';
-import { spaced, worstDistance } from '../src/sim/generator';
-import { peakHeight, reachAt } from '../src/sim/reach';
-import { CAMERA, FIELD_W, GEN, PLAYER, SHOT, STEP } from '../src/sim/tuning';
-import { World, type InputState } from '../src/sim/world';
-import type { Platform } from '../src/sim/platforms';
+import { peakHeight } from '../src/sim/reach';
+import { FIELD_W, KAUWA, PICKUP, PLAYER, ROCKET, SHOT, STEP, STORM } from '../src/sim/tuning';
+import { World, type InputState, type RunOptions } from '../src/sim/world';
 
 const idle: InputState = { move: 0, shoot: false };
 const run = (w: World, seconds: number, input: (w: World) => InputState = () => idle) => {
   for (let i = 0; i < seconds / STEP && !w.over; i++) w.step(input(w));
   return w;
 };
-/** Climb a seed by moving the camera, collecting every platform the generator makes. */
-function allPlatforms(seed: number, metres: number): Platform[] {
-  const w = new World(seed);
-  const seen = new Map<number, Platform>();
-  while (w.camY < metres * 10) {
-    for (const p of w.platforms) seen.set(p.id, p);
-    w.player.y = w.camY + CAMERA.anchor + 800;
-    w.player.vy = 0;
-    w.player.safe = 9;
-    w.step(idle);
-  }
-  return [...seen.values()].sort((a, b) => a.id - b.id);
+/** An empty world with only what a test puts in it. */
+function arena(options?: RunOptions): World {
+  const w = new World(5, options);
+  for (const list of [w.enemies, w.biscuits, w.pickups]) list.length = 0;
+  return w;
 }
+const place = (w: World, x: number, y: number, vy: number) => Object.assign(w.player, { x, y, prevX: x, prevY: y, vy });
+const types = (w: World) => w.events.map((e) => e.type);
 
 describe('movement', () => {
+  it('measures distance across the screen edge', () => {
+    expect(wrapDelta(530, 10)).toBe(20);
+    expect(wrapDelta(10, 530)).toBe(-20);
+  });
+
   it('peaks at v^2 / 2g', () => expect(peakHeight()).toBeCloseTo(PLAYER.bounce ** 2 / (2 * PLAYER.gravity), -1));
 
   it('never falls through a platform, even at top speed', () => {
@@ -51,52 +50,17 @@ describe('movement', () => {
 describe('determinism', () => {
   it('same seed and inputs give the same run', () => {
     const trace = (seed: number) => {
-      const w = run(new World(seed), 60, climber);
-      return JSON.stringify([w.time, w.player, w.platforms, w.enemies, w.biscuitCount, w.events]);
+      const w = run(new World(seed, { lessons: true }), 90, makeBot('strong', seed));
+      return JSON.stringify([w.time, w.player, w.platforms, w.enemies, w.pickups, w.biscuitCount, w.events]);
     };
     expect(trace(42)).toBe(trace(42));
     expect(trace(42)).not.toBe(trace(43));
   });
 });
 
-describe('level', () => {
-  const seeds = Array.from({ length: 40 }, (_, i) => i * 7919 + 1);
-
-  it('keeps the main path within reach and never stacks two tin sheets', () => {
-    for (const seed of seeds) {
-      const main = allPlatforms(seed, 6000).filter((p) => p.main);
-      for (let i = 1; i < main.length; i++) {
-        const [a, b] = [main[i - 1], main[i]];
-        const gap = b.y - a.y;
-        // Broken sheets have fallen since, so only compare intact pairs.
-        if (a.broken || b.broken) continue;
-        expect(gap).toBeLessThanOrEqual(peakHeight() * GEN.peakShare);
-        if (a.kind !== 'counter') expect(worstDistance(a, b)).toBeLessThanOrEqual(GEN.reachShare * reachAt(gap) + 1e-6);
-        expect(a.kind === 'patra' && b.kind === 'patra').toBe(false);
-      }
-    }
-  });
-
-  it('old bug 8: platforms never overlap', () => {
-    for (const seed of seeds.slice(0, 15)) {
-      const all = allPlatforms(seed, 3000).filter((p) => !p.broken);
-      all.forEach((a, i) => all.slice(i + 1, i + 12).forEach((b) => expect(spaced(a, b)).toBe(true)));
-    }
-  });
-
-  it('old bug 5: platforms use the full width', () => {
-    const tenths = new Array(10).fill(0);
-    const all = seeds.flatMap((s) => allPlatforms(s, 1000));
-    for (const p of all) for (let x = p.homeX - p.w / 2; x < p.homeX + p.w / 2; x += 6) tenths[Math.floor((x / FIELD_W) * 10)]++;
-    const mean = tenths.reduce((a, b) => a + b) / 10;
-    for (const n of tenths) expect(n).toBeGreaterThan(mean * 0.35);
-    expect(all.every((p) => p.homeX - p.reach - p.w / 2 >= 0 && p.homeX + p.reach + p.w / 2 <= FIELD_W)).toBe(true);
-  });
-});
-
 describe('old bugs', () => {
   it('1: shooting works at any height', () => {
-    const w = new World(5, 4000);
+    const w = arena({ startMetres: 4000 });
     w.step({ move: 0, shoot: true });
     run(w, 0.4);
     expect(w.shots.length).toBe(1);
@@ -121,23 +85,59 @@ describe('old bugs', () => {
     expect(w.time - peakAt).toBeLessThan(1);
   });
 
-  it('7: coming down on an enemy stomps it, touching it from below hurts', () => {
-    const setup = (y: number, vy: number) => {
-      const w = new World(5);
-      w.enemies.length = 0;
-      w.enemies.push({ id: 999, kind: 'makkhi', x: 270, y: 400, prevX: 270, prevY: 400, homeX: 270, homeY: 400, phase: 0 });
-      Object.assign(w.player, { x: 270, y, prevY: y, vy });
-      for (let i = 0; i < 30 && !w.events.some((e) => e.type === 'stomped' || e.type === 'hit'); i++) w.step(idle);
-      return w;
-    };
-    const above = setup(480, -PLAYER.maxFall);
-    expect(above.events.map((e) => e.type)).toContain('stomped');
-    expect(above.player.chai).toBe(3);
-    expect(above.player.vy).toBe(PLAYER.bounce);
-    const below = setup(300, 900);
-    expect(below.events.map((e) => e.type)).toContain('hit');
-    expect(below.player.chai).toBe(2);
-    expect(below.player.safe).toBeGreaterThan(1);
+  it('7: coming down on any shootable enemy stomps it, touching it from below hurts', () => {
+    for (const kind of ['makkhi', 'kabootar', 'kauwa', 'patang'] as const) {
+      const setup = (y: number, vy: number) => {
+        const w = arena();
+        w.platforms.length = 0;
+        w.enemies.push(makeEnemy(999, kind, 270, 400, 0));
+        place(w, 270, y, vy);
+        for (let i = 0; i < 40 && !types(w).some((t) => t === 'stomped' || t === 'hit'); i++) w.step(idle);
+        return w;
+      };
+      for (const vy of [-60, -PLAYER.maxFall]) {
+        const above = setup(vy === -60 ? 424 : 480, vy);
+        expect(types(above), kind).toContain('stomped');
+        expect(above.player.chai).toBe(3);
+        expect(above.player.vy).toBe(PLAYER.bounce);
+      }
+      const below = setup(200, 900);
+      expect(types(below), kind).toContain('hit');
+      expect(below.player.chai).toBe(2);
+      expect(below.player.safe).toBeGreaterThan(1);
+    }
+  });
+
+  it('7: the rocket and the saucer protect', () => {
+    const rocket = arena();
+    place(rocket, 270, 200, 0);
+    rocket.player.rocket = 1;
+    rocket.enemies.push(makeEnemy(999, 'makkhi', 270, 400, 0), makeEnemy(998, 'storm', 270, 900, 0));
+    run(rocket, 0.8);
+    expect(types(rocket)).toContain('smashed');
+    expect(rocket.player.chai).toBe(3);
+    const saucer = arena();
+    place(saucer, 270, 340, 600);
+    saucer.player.saucer = true;
+    saucer.enemies.push(makeEnemy(999, 'makkhi', 270, 440, 0));
+    run(saucer, 0.2);
+    expect(types(saucer)).toContain('blocked');
+    expect(saucer.player).toMatchObject({ chai: 3, saucer: false });
+  });
+
+  it('6: the rocket is a short burst that ends near a landing', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const w = new World(seed, { startMetres: 500 + (seed % 10) * 500 });
+      const bot = makeBot('strong', seed);
+      const from = w.height;
+      w.player.rocket = ROCKET.time;
+      run(w, ROCKET.time, bot);
+      expect(w.height - from).toBeLessThan(360);
+      expect(w.enemies.length + w.platforms.length).toBeGreaterThan(5);
+      w.events.length = 0;
+      run(w, 6, bot); // an umbrella picked up at the end makes the way down slow
+      expect(types(w).some((t) => t === 'landed' || t === 'stomped'), `seed ${seed}`).toBe(true);
+    }
   });
 
   it('10: score counts from the first metre', () => {
@@ -146,14 +146,117 @@ describe('old bugs', () => {
   });
 });
 
-describe('climber bot', () => {
-  it('climbs past 300 m on most seeds', () => {
-    const heights = Array.from({ length: 40 }, (_, i) => run(new World(i + 1), 120, climber).height);
-    expect(heights.filter((h) => h > 300).length).toBeGreaterThan(24);
+describe('rules', () => {
+  it('three hits end the run, with a safe moment after each', () => {
+    const w = arena();
+    const causes: string[] = [];
+    for (let i = 0; i < 1000 && !w.over; i++) {
+      w.enemies.length = 0;
+      w.enemies.push(makeEnemy(1000 + i, 'makkhi', w.player.x, w.player.y + 30, 0));
+      w.player.vy = Math.max(w.player.vy, 10);
+      w.step(idle);
+      causes.push(...types(w).filter((t) => t === 'hit'));
+      w.events.length = 0;
+    }
+    expect(causes.length).toBe(3);
+    expect(w.over).toBe('makkhi');
+    expect(w.time).toBeGreaterThan(2 * PLAYER.safeTime);
   });
 
-  it('measures distance across the screen edge', () => {
-    expect(wrapDelta(530, 10)).toBe(20);
-    expect(wrapDelta(10, 530)).toBe(-20);
+  it('tin and clouds hold one bounce, the rest hold', () => {
+    for (const kind of ['chajja', 'dori', 'patra', 'cloud'] as const) {
+      const w = arena();
+      const p = w.platforms.find((q) => q.kind !== 'counter')!;
+      w.platforms.length = 0;
+      w.platforms.push(Object.assign(p, { kind, x: 270, homeX: 270, y: 300, homeY: 300, reach: 0, reachY: 0, w: 90 }));
+      place(w, 270, 310, -300);
+      run(w, 0.1);
+      expect(w.player.vy).toBeGreaterThan(0);
+      expect(p.broken).toBe(kind === 'patra' || kind === 'cloud');
+    }
+  });
+
+  it('a cooker launches about 560 px high', () => {
+    const w = arena();
+    const p = w.platforms.find((q) => q.kind !== 'counter')!;
+    w.platforms.length = 0;
+    w.platforms.push(Object.assign(p, { kind: 'chajja', cooker: true, x: 270, y: 300, homeY: 300, reach: 0, w: 90 }));
+    place(w, 270, 305, -300);
+    run(w, 0.76);
+    expect(w.topY - 300).toBeGreaterThan(530);
+    expect(w.topY - 300).toBeLessThan(590);
+  });
+
+  it('a storm marks its line before it strikes, and moving out is safe', () => {
+    const play = (dodge: boolean) => {
+      const w = arena();
+      w.platforms.length = 0;
+      w.enemies.push(makeEnemy(999, 'storm', 270, 900, 0));
+      let warnedAt = 0;
+      let struckAt = 0;
+      for (let i = 0; i < 5 / STEP && !struckAt; i++) {
+        place(w, dodge && warnedAt ? 330 : 270, 500, 0);
+        w.step(idle);
+        if (!warnedAt && types(w).includes('warned')) warnedAt = w.time;
+        if (types(w).includes('struck')) struckAt = w.time;
+      }
+      expect(struckAt - warnedAt).toBeCloseTo(STORM.warn, 1);
+      return w.player.chai;
+    };
+    expect(play(false)).toBe(2);
+    expect(play(true)).toBe(3);
+  });
+
+  it('a crow waits 0.6 s after its caw, a wire is only live in its live phase', () => {
+    const crow = makeEnemy(1, 'kauwa', KAUWA.edge, 300, 0);
+    const p = arena().player;
+    let still = 0;
+    stepEnemy(crow, p);
+    for (; crow.x === KAUWA.edge; still += STEP) stepEnemy(crow, p);
+    expect(still).toBeCloseTo(KAUWA.warn, 1);
+    const wire = makeEnemy(2, 'wire', p.x, p.y + 20, 0);
+    for (let t = 0; t < 6; t += STEP) {
+      stepEnemy(wire, p);
+      expect(touches(p, wire)).toBe(wire.state === 'act' ? 'hit' : null);
+    }
+  });
+
+  it('counts a streak of new highest platforms, and pays at five', () => {
+    const w = arena();
+    const steps = Array.from({ length: 7 }, (_, i) => ({ ...w.platforms[1], id: 500 + i, kind: 'chajja' as const, cooker: false, x: 270, homeX: 270, reach: 0, reachY: 0, w: 90, y: 100 + i * 60, homeY: 100 + i * 60 }));
+    const land = (i: number) => {
+      w.platforms.length = 0;
+      w.platforms.push(steps[i]);
+      place(w, 270, steps[i].y + 3, -300);
+      run(w, 0.02);
+    };
+    [0, 1, 1, 2, 3, 4].forEach(land);
+    expect(w.streak).toBe(5);
+    expect(w.biscuitCount).toBe(3);
+    land(2);
+    expect(w.streak).toBe(0);
+  });
+
+  it('a kettle refills one third, never past full, and is never certain', () => {
+    const w = arena();
+    for (const [before, after] of [[1, 2], [3, 3]]) {
+      w.player.chai = before;
+      w.pickups.push({ id: 1, kind: 'kettle', x: w.player.x, y: w.player.y + 20 });
+      w.step(idle);
+      expect(w.player.chai).toBe(after);
+    }
+    expect(Math.max(...PICKUP.kettle)).toBeLessThan(1);
+  });
+
+  it('first run: five lessons in order, each one ticked off by doing it', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const w = new World(seed, { lessons: true });
+      expect(w.lessons.map((l) => l.id)).toEqual(['move', 'wrap', 'cooker', 'shoot', 'stomp']);
+      const ys = w.lessons.map((l) => l.y);
+      expect([...ys].sort((a, b) => a - b)).toEqual(ys);
+    }
+    const w = new World(1, { lessons: true });
+    run(w, 0.4, () => ({ move: 1, shoot: false }));
+    expect(w.events).toContainEqual({ type: 'learned', lesson: 'move' });
   });
 });

@@ -1,6 +1,8 @@
 import { wrapDelta } from './geometry';
-import { BISCUIT, PLAYER } from './tuning';
+import { BISCUIT, PICKUP, PLAYER } from './tuning';
 import type { Player } from './player';
+
+export type PickupKind = 'chhatri' | 'rocket' | 'saucer' | 'adrak' | 'kettle';
 
 export interface Biscuit {
   id: number;
@@ -8,9 +10,14 @@ export interface Biscuit {
   y: number;
 }
 
-export function collects(p: Player, b: Biscuit): boolean {
-  return (
-    Math.abs(wrapDelta(p.x, b.x)) < PLAYER.hitW / 2 + BISCUIT.radius &&
-    Math.abs(p.y + PLAYER.hitH / 2 - b.y) < PLAYER.hitH / 2 + BISCUIT.radius
-  );
+export interface Pickup extends Biscuit {
+  kind: PickupKind;
+}
+
+/** Swept: a rocket moves 12 px per step, but this also covers any faster move later. */
+export function collects(p: Player, item: Biscuit | Pickup): boolean {
+  const r = 'kind' in item ? PICKUP.radius : BISCUIT.radius;
+  const low = Math.min(p.y, p.prevY);
+  const high = Math.max(p.y, p.prevY) + PLAYER.hitH;
+  return Math.abs(wrapDelta(p.x, item.x)) < PLAYER.hitW / 2 + r && item.y > low - r && item.y < high + r;
 }

@@ -1,4 +1,4 @@
-import type { DeathCause } from './sim/events';
+import type { DeathCause, LessonId } from './sim/events';
 import type { ZoneId } from './sim/tuning';
 
 /** The one place to rename the game. */
@@ -17,4 +17,26 @@ export const ZONE_NAMES: Record<ZoneId, { latin: string; hindi: string }> = {
 export const CAUSE_TEXT: Record<DeathCause, string> = {
   fall: 'Pair phisla, chai giri',
   makkhi: 'Makkhi ne giraya',
+  kabootar: 'Kabootar ne giraya',
+  kauwa: 'Kauwa ne giraya',
+  patang: 'Manjhe ne kaata',
+  wire: 'Bijli ka jhatka',
+  storm: 'Bijli giri upar se',
 };
+
+/** First-run prompts, in the words of the device in hand. */
+export function lessonText(id: LessonId): string {
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  switch (id) {
+    case 'move':
+      return touch ? 'Screen ke left ya right\ndaba ke chalo' : 'Arrow keys ya A, D se chalo';
+    case 'wrap':
+      return 'Kinare se bahar jao,\ndoosri taraf se aao';
+    case 'cooker':
+      return 'Cooker par utro,\nseeti bajegi!';
+    case 'shoot':
+      return touch ? 'Boond dabao,\nmakkhi girao' : 'Space dabao,\nmakkhi girao';
+    case 'stomp':
+      return 'Kabootar ke upar kudo';
+  }
+}

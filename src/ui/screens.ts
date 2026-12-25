@@ -1,4 +1,9 @@
+import kabootar from '../../art/game/kabootar.svg';
+import kauwa from '../../art/game/kauwa_warn.svg';
 import makkhi from '../../art/game/makkhi_0.svg';
+import patang from '../../art/game/patang.svg';
+import storm from '../../art/game/storm.svg';
+import wire from '../../art/game/wire.svg';
 import spill from '../../art/ui/spill.svg';
 import { CAUSE_TEXT, ZONE_NAMES } from '../names';
 import { GOALS, type Save } from '../save/save';
@@ -8,6 +13,8 @@ import type { World } from '../sim/world';
 
 const el = (id: string) => document.getElementById(id)!;
 const CARD_DELAY = 500;
+const CULPRIT = { makkhi, kabootar, kauwa, patang, storm, wire };
+const SHOW_STREAK_FROM = 3;
 
 const goalRows = (save: Save) =>
   GOALS.map(({ id, text, target }) => {
@@ -20,6 +27,7 @@ export class Screens {
   private phase?: Phase;
   private metres = -1;
   private biscuits = -1;
+  private streak = -1;
   private timer = 0;
 
   constructor(private readonly save: Save) {}
@@ -27,6 +35,11 @@ export class Screens {
   show(phase: Phase, world: World, record: boolean): void {
     if (world.height !== this.metres) el('metres').textContent = String((this.metres = world.height));
     if (world.biscuitCount !== this.biscuits) el('biscuits').textContent = String((this.biscuits = world.biscuitCount));
+    if (world.streak !== this.streak) {
+      this.streak = world.streak;
+      el('streak').hidden = this.streak < SHOW_STREAK_FROM;
+      el('streak').textContent = `${this.streak} lagataar`;
+    }
     if (phase === this.phase) return;
     this.phase = phase;
     document.body.dataset.phase = phase;
@@ -53,7 +66,7 @@ export class Screens {
     (el('card-art') as HTMLImageElement).src = spill;
     const culprit = el('card-culprit') as HTMLImageElement;
     culprit.hidden = cause === 'fall';
-    if (cause === 'makkhi') culprit.src = makkhi;
+    if (cause !== 'fall') culprit.src = CULPRIT[cause];
     el('card-height').textContent = String(world.height);
     el('card-best').textContent = `${this.save.best} m`;
     el('card-best-name').textContent = record ? 'Naya best!' : 'Best';

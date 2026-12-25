@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "bots": "node scripts/bots.mjs",
     "e2e": "playwright test"
   },
   "dependencies": {

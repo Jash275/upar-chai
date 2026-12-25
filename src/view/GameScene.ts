@@ -1,30 +1,51 @@
 import Phaser from 'phaser';
 import type { Input } from '../input/input';
-import { GAME_NAME, ZONE_NAMES } from '../names';
+import { GAME_NAME, lessonText, ZONE_NAMES } from '../names';
 import type { Session } from '../session';
-import type { SimEvent } from '../sim/events';
+import type { LessonId, SimEvent } from '../sim/events';
 import { clamp, lerp } from '../sim/geometry';
-import type { Platform } from '../sim/platforms';
-import { FIELD_W, PLATFORM, PX_PER_M, ZONES } from '../sim/tuning';
+import { FIELD_W, PX_PER_M, ZONES } from '../sim/tuning';
 import type { World } from '../sim/world';
 import { Backdrop, SIDES } from './Backdrop';
 import { FixedStep } from './fixedStep';
 import { Glass } from './Glass';
 import { INK, INK_CSS, InkFilter } from './inks';
 import { layoutFor, type Layout } from './layout';
-import { ATLASES, image, Pool } from './sprites';
+import { PlatformArt } from './PlatformArt';
+import { ATLASES, image } from './sprites';
+import { ThingArt } from './ThingArt';
 
-const DEPTH = { scenery: -20, sign: -30, rail: 0, platform: 10, biscuit: 15, enemy: 20, shot: 25, player: 30, bits: 35, tapri: SIDES + 5 };
+const DEPTH = { scenery: -20, sign: -30, prompt: -25, platform: 10, biscuit: 15, enemy: 20, shot: 25, player: 30, bits: 35, tapri: SIDES + 5 };
 /** The title frames the tapri from its counter to its awning, with the glass drawn larger. */
 const TITLE = { zoom: 1.5, middle: 146, height: 700, seconds: 0.7, glass: 1.45 };
 const MAX_SHAKE = 6;
 const FREEZE = { hit: 0.06, stomp: 0.04 };
 
-type Stretchy = Phaser.GameObjects.NineSlice;
+/** A height worth beating, painted across the world. */
+export interface Marker {
+  metres: number;
+  label: string;
+}
 
 export interface SceneHooks {
+  markers(): Marker[];
   onEvent(event: SimEvent, world: World): void;
   onFrame(): void;
+}
+
+/** Where a prompt near this height is hidden least by platforms and enemies. */
+function clearSpot(w: World, height: number, halfW: number, halfH: number): { x: number; y: number } {
+  let best = { x: 0, y: 0, cost: Infinity };
+  for (let dy = 10; dy <= 150; dy += 10) {
+    for (const x of [FIELD_W / 2, halfW, FIELD_W - halfW, (FIELD_W / 2 + halfW) / 2, (1.5 * FIELD_W - halfW) / 2]) {
+      const y = height + dy;
+      const hidden = w.platforms.filter((p) => Math.abs(p.homeX - x) < halfW + p.w / 2 && p.y > y - halfH + 4 && p.y < y + halfH + 24 + (p.cooker ? 60 : 0)).length;
+      const crossed = w.enemies.filter((e) => Math.abs(e.x - x) < halfW + 30 && Math.abs(e.y - y) < halfH + 26).length;
+      const cost = (hidden + crossed) * 1000 + Math.abs(dy - 60);
+      if (cost < best.cost) best = { x, y, cost };
+    }
+  }
+  return best;
 }
 
 /** Draws the simulation. It reads state and events, and never changes the rules. */
@@ -35,11 +56,11 @@ export class GameScene extends Phaser.Scene {
   private inks!: InkFilter;
   private backdrop!: Backdrop;
   private glass!: Glass;
-  private rails!: Phaser.GameObjects.Graphics;
-  private platforms!: Pool<Stretchy>;
-  private stops!: Pool<Phaser.GameObjects.Image>;
-  private images!: Pool<Phaser.GameObjects.Image>;
-  private readonly dips = new Map<number, number>();
+  private platforms!: PlatformArt;
+  private things!: ThingArt;
+  /** Text that belongs to one run: lessons and height markers. */
+  private painted: Phaser.GameObjects.GameObject[] = [];
+  private readonly prompts = new Map<LessonId, Phaser.GameObjects.Text>();
   /** Awning and name board, pulled up out of the way when a run starts. */
   private hanging!: Phaser.GameObjects.Container;
   private burst!: Record<'dust' | 'splash' | 'scrap' | 'bit', Phaser.GameObjects.Particles.ParticleEmitter>;
@@ -63,10 +84,8 @@ export class GameScene extends Phaser.Scene {
     this.backdrop = new Backdrop(this);
     this.buildTapri();
     this.buildSigns();
-    this.rails = this.add.graphics().setDepth(DEPTH.rail);
-    this.platforms = new Pool(() => this.add.nineslice(0, 0, 'game', 'chajja', 192, 68, 60, 60).setScale(0.5).setOrigin(0.5, 0).setDepth(DEPTH.platform));
-    this.stops = new Pool(() => image(this, 'game', 'railstop', DEPTH.rail));
-    this.images = new Pool(() => image(this, 'game', 'biscuit', DEPTH.biscuit));
+    this.platforms = new PlatformArt(this, DEPTH.platform);
+    this.things = new ThingArt(this, { item: DEPTH.biscuit, enemy: DEPTH.enemy, shot: DEPTH.shot, player: DEPTH.player });
     this.glass = new Glass(this, DEPTH.player);
 
     const fling = (frame: string, speed: number, gravityY: number, lifespan: number) =>
@@ -106,14 +125,54 @@ export class GameScene extends Phaser.Scene {
 
   /** Each zone starts with a painted board on the wall behind the game. */
   private buildSigns(): void {
-    for (const zone of ZONES.slice(1)) {
-      const y = -(zone.from * PX_PER_M + 60);
+    this.signs = ZONES.slice(1).map((zone) => {
       const { latin, hindi } = ZONE_NAMES[zone.id];
-      const line = (text: string, dy: number, size: number) =>
-        this.add.text(FIELD_W / 2 - 2, y + dy, text, { fontFamily: 'Yatra One', fontSize: size, color: INK_CSS.ink, resolution: 3, padding: { x: 4, y: 6 } }).setOrigin(0.5).setDepth(DEPTH.sign);
-      image(this, 'game', 'sign', DEPTH.sign).setPosition(FIELD_W / 2, y);
-      line(hindi, -20, 30);
-      line(`${latin}  ${zone.from} m`, 16, 19);
+      const line = (text: string, y: number, size: number) =>
+        this.add.text(-2, y, text, { fontFamily: 'Yatra One', fontSize: size, color: INK_CSS.ink, resolution: 3, padding: { x: 4, y: 6 } }).setOrigin(0.5);
+      const board = this.add.container(0, 0, [image(this, 'game', 'sign', 0), line(hindi, -20, 30), line(`${latin}  ${zone.from} m`, 16, 19)]);
+      return { y: zone.from * PX_PER_M, board: board.setDepth(DEPTH.sign).setVisible(false) };
+    });
+  }
+  private signs: { y: number; board: Phaser.GameObjects.Container }[] = [];
+
+  private hangSigns(w: World): void {
+    for (const { y, board } of this.signs) {
+      if (board.visible || y > w.camY + 1100 || y < w.camY - 200) continue;
+      const spot = clearSpot(w, y, 125, 50);
+      board.setPosition(spot.x, -spot.y).setVisible(true);
+    }
+  }
+
+  private words(x: number, y: number, words: string, size: number): Phaser.GameObjects.Text {
+    return this.add.text(x, y, words, { fontFamily: 'Yatra One', fontSize: size, color: INK_CSS.ink, stroke: INK_CSS.paper, strokeThickness: 8, align: 'center', resolution: 3, padding: { x: 6, y: 8 } }).setOrigin(0.5).setDepth(DEPTH.prompt);
+  }
+
+  /** First-run prompts, painted once the platforms around them exist, and gone once learned. */
+  private paintLessons(w: World, dt: number, appear: number): void {
+    for (const l of w.lessons) {
+      if (this.prompts.has(l.id) || l.y > w.camY + 1100) continue;
+      const prompt = this.words(0, 0, lessonText(l.id), 27);
+      const spot = clearSpot(w, l.y, prompt.width / 2 + 6, prompt.height / 2);
+      this.prompts.set(l.id, prompt.setPosition(spot.x, -spot.y));
+      this.painted.push(prompt);
+    }
+    for (const [id, prompt] of this.prompts) {
+      const left = w.lessons.find((l) => l.id === id);
+      prompt.setAlpha(left && !left.done ? appear : Math.max(0, prompt.alpha - dt * 2.5));
+    }
+  }
+
+  /** Lines at the heights to beat, painted on the wall. */
+  private paintRun(): void {
+    for (const o of this.painted) o.destroy();
+    this.prompts.clear();
+    this.painted = [];
+    for (const { board } of this.signs) board.setVisible(false);
+    for (const { metres, label } of this.hooks.markers()) {
+      const y = -metres * PX_PER_M;
+      const line = this.add.graphics().setDepth(DEPTH.prompt).lineStyle(4, INK.ink);
+      for (let x = 6; x < FIELD_W; x += 24) line.lineBetween(x, y, x + 13, y);
+      this.painted.push(line, this.words(FIELD_W - 12, y - 18, `${label} ${metres} m`, 21).setOrigin(1, 0.5));
     }
   }
 
@@ -124,7 +183,8 @@ export class GameScene extends Phaser.Scene {
     if (this.world !== w) {
       this.world = w;
       this.clock.reset();
-      this.dips.clear();
+      this.platforms.reset();
+      this.paintRun();
       this.glass.reset();
       this.controls.ignoreShot();
       this.shake = 0;
@@ -169,30 +229,17 @@ export class GameScene extends Phaser.Scene {
 
   private drawWorld(w: World, a: number, dt: number): void {
     const appear = clamp(this.pose * 2, 0, 1);
-    this.rails.clear().lineStyle(3, INK.ink, appear);
-    for (const p of w.platforms) if (p.kind !== 'counter') this.drawPlatform(p, a, dt, appear);
-    this.platforms.sweep();
-    this.stops.sweep();
-
-    for (const b of w.biscuits) {
-      this.images.get(b.id).setFrame('biscuit').setDepth(DEPTH.biscuit).setAlpha(appear).setFlipX(false)
-        .setPosition(b.x, -b.y + Math.sin(this.clockTime * 3 + b.x) * 2.5).setRotation(Math.sin(this.clockTime * 2 + b.id) * 0.12);
-    }
-    for (const e of w.enemies) {
-      this.images.get(e.id).setFrame(`makkhi_${Math.floor(this.clockTime * 18) % 2}`).setDepth(DEPTH.enemy).setAlpha(appear).setRotation(0)
-        .setPosition(lerp(e.prevX, e.x, a), -lerp(e.prevY, e.y, a) - 4).setFlipX(e.x < e.prevX);
-    }
-    for (const s of w.shots) {
-      this.images.get(-s.id).setFrame('drop').setDepth(DEPTH.shot).setAlpha(1).setRotation(0).setFlipX(false).setPosition(s.x, -lerp(s.prevY, s.y, a));
-    }
-    this.images.sweep();
+    this.platforms.draw(w.platforms, a, dt, appear);
+    this.things.draw(w, a, dt, appear);
+    this.paintLessons(w, dt, appear);
+    this.hangSigns(w);
 
     const p = w.player;
     const x = lerp(p.prevX, p.x, a);
     const y = -lerp(p.prevY, p.y, a);
     const idle = this.session.phase === 'title';
     this.glass.update(x, y, {
-      vx: p.vx, vy: p.vy, chai: p.chai, safe: w.over ? 0 : p.safe, idle, dead: w.over !== null,
+      vx: p.vx, vy: p.vy, chai: p.chai, safe: w.over ? 0 : p.safe, idle, dead: w.over !== null, rocket: p.rocket > 0,
       size: lerp(TITLE.glass, 1, this.pose), scared: !idle && p.vy < 0 && p.y < w.camY + 150,
     }, FIELD_W, dt);
     // Steam trails while rising, and curls slowly on the title.
@@ -205,49 +252,20 @@ export class GameScene extends Phaser.Scene {
   }
   private steamWait = 0;
 
-  private drawPlatform(p: Platform, a: number, dt: number, appear: number): void {
-    const x = lerp(p.prevX, p.x, a);
-    let y = -lerp(p.prevY, p.y, a);
-    if (p.broken) {
-      // Two halves turning apart as they fall.
-      const drop = clamp((p.vy * p.vy) / 900000, 0, 1.4);
-      for (const side of [-1, 1]) {
-        this.images.get(p.id * 2 * side - 1e6 * side).setFrame('patra_half').setDepth(DEPTH.platform).setAlpha(1).setFlipX(side > 0)
-          .setPosition(x + side * (p.w / 4 + drop * 14), y + 12).setRotation(side * drop);
-      }
-      return;
-    }
-    const dip = this.dips.get(p.id);
-    if (dip !== undefined) {
-      const left = dip - dt;
-      if (left <= 0) this.dips.delete(p.id);
-      else this.dips.set(p.id, left);
-      y += Math.sin((Math.max(0, left) / 0.22) * Math.PI) * 7;
-    }
-    if (p.kind === 'trolley') {
-      const railY = y + PLATFORM.thickness + 12;
-      const half = p.reach + p.w / 2 - 6;
-      this.rails.lineBetween(p.homeX - half, railY, p.homeX + half, railY);
-      this.stops.get(p.id * 2).setPosition(p.homeX - half, railY - 2).setAlpha(appear);
-      this.stops.get(p.id * 2 + 1).setPosition(p.homeX + half, railY - 2).setAlpha(appear);
-    }
-    const o = this.platforms.get(p.id);
-    const height = p.kind === 'patra' ? 56 : 68;
-    if (o.frame.name !== p.kind) o.setTexture('game', p.kind).setSlices(p.w * 2, height, 60, 60, 0, 0);
-    if (o.width !== p.w * 2) o.setSize(p.w * 2, height);
-    o.setPosition(x, y - 1).setAlpha(appear).setAngle(p.kind === 'patra' ? (p.id % 2 ? 2.5 : -2.5) : 0);
-  }
-
   /** The only place where things that happened become things you see. */
   private react(e: SimEvent): void {
     const w = this.world!;
     if (e.type === 'landed') {
       this.glass.land();
-      this.dips.set(e.id, 0.22);
+      this.platforms.land(e.id);
       this.burst.dust.explode(5, e.x, -e.y);
-    } else if (e.type === 'broke') this.burst.scrap.explode(8, e.x, -e.y);
+      if (e.cooker) for (let i = 0; i < 9; i++) this.steam.emitParticleAt(e.x + Math.random() * 60 - 30, -e.y - 20 - Math.random() * 40);
+    } else if (e.type === 'broke') this.burst[e.platform === 'cloud' ? 'dust' : 'scrap'].explode(8, e.x, -e.y);
     else if (e.type === 'biscuit') this.burst.dust.explode(4, e.x, -e.y);
-    else if (e.type === 'stomped' || e.type === 'shotDown') {
+    else if (e.type === 'pickup' || e.type === 'blocked') this.burst.bit.explode(8, e.x, -e.y);
+    else if (e.type === 'streak') this.burst.dust.explode(12, e.x, -e.y);
+    else if (e.type === 'struck') this.shake = Math.max(this.shake, 3);
+    else if (e.type === 'stomped' || e.type === 'shotDown' || e.type === 'smashed') {
       this.burst.bit.explode(9, e.x, -e.y);
       if (e.type === 'stomped') {
         this.glass.land();

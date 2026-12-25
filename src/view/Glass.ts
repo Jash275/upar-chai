@@ -21,6 +21,7 @@ export interface Mood {
   /** Close to falling off the bottom. */
   scared: boolean;
   dead: boolean;
+  rocket: boolean;
   idle: boolean;
   /** Drawn size, 1 in play. */
   size: number;
@@ -92,7 +93,7 @@ export class Glass {
     const stretch = clamp(this.squash.value + (mood.idle ? breath : mood.vy / 11000), -0.32, 0.22);
     const lean = (mood.vx / PLAYER.maxVx) * 0.17;
     const blink = mood.safe > 0 && Math.floor(mood.safe * 9) % 2 === 1;
-    const face = mood.dead || mood.safe > PLAYER.safeTime - 0.5 ? 'face_hit' : mood.scared ? 'face_scared' : mood.vy >= -60 ? 'face_rise' : 'face_fall';
+    const face = mood.dead || mood.safe > PLAYER.safeTime - 0.5 ? 'face_hit' : mood.rocket ? 'face_rocket' : mood.scared ? 'face_scared' : mood.vy >= -60 ? 'face_rise' : 'face_fall';
 
     this.bodies.forEach((b, i) => {
       const copyX = i === 0 ? x : x < fieldW / 2 ? x + fieldW : x - fieldW;
