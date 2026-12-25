@@ -3,7 +3,7 @@ import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 
 const URL = 'http://localhost:5199/';
-const ZONES = [['gully', 40], ['chawl', 330], ['rooftops', 830], ['construction', 1600], ['monsoon', 2600], ['patang', 3700], ['orbit', 6100]];
+const ZONES = [['cellar', 40], ['library', 330], ['clockwork', 830], ['belfry', 1600], ['storm', 2600], ['wisp', 3700], ['stars', 6100]];
 const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
 const open = async (query, width, height) => {
   const page = await browser.newPage({ viewport: { width, height } });

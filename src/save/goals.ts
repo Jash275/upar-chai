@@ -1,29 +1,29 @@
 import type { SimEvent } from '../sim/events';
 import type { World } from '../sim/world';
 
-type Kind = 'makkhi' | 'kabootar' | 'shoot' | 'biscuit' | 'reach' | 'streak' | 'cooker' | 'pickup' | 'total';
+type Kind = 'moth' | 'toad' | 'shoot' | 'firefly' | 'reach' | 'streak' | 'bellows' | 'pickup' | 'total';
 
 /** In order. After the last one the list starts again with bigger targets. */
 const LIST: [Kind, number][] = [
-  ['makkhi', 5], ['biscuit', 40], ['reach', 300],
-  ['cooker', 5], ['streak', 8], ['shoot', 12],
-  ['kabootar', 6], ['reach', 800], ['pickup', 5],
-  ['biscuit', 200], ['streak', 15], ['total', 6000],
-  ['makkhi', 25], ['reach', 1500], ['cooker', 25],
-  ['shoot', 50], ['kabootar', 25], ['pickup', 20],
+  ['moth', 5], ['firefly', 40], ['reach', 300],
+  ['bellows', 5], ['streak', 8], ['shoot', 12],
+  ['toad', 6], ['reach', 800], ['pickup', 5],
+  ['firefly', 200], ['streak', 15], ['total', 6000],
+  ['moth', 25], ['reach', 1500], ['bellows', 25],
+  ['shoot', 50], ['toad', 25], ['pickup', 20],
 ];
 const REWARD = 25;
 
 const TEXT: Record<Kind, (n: number) => string> = {
-  makkhi: (n) => `${n} makkhi par kudo`,
-  kabootar: (n) => `${n} kabootar par kudo`,
-  shoot: (n) => `${n} dushman chai se girao`,
-  biscuit: (n) => `${n} biscuit jama karo`,
-  reach: (n) => `Ek baar mein ${n} m chadho`,
-  streak: (n) => `${n} lagataar oopar chadho`,
-  cooker: (n) => `${n} baar cooker se udo`,
-  pickup: (n) => `${n} power-up uthao`,
-  total: (n) => `Kul ${n} m chadho`,
+  moth: (n) => `Jump on ${n} moths`,
+  toad: (n) => `Jump on ${n} toads`,
+  shoot: (n) => `Shoot ${n} enemies`,
+  firefly: (n) => `Catch ${n} fireflies`,
+  reach: (n) => `Reach ${n} m in one climb`,
+  streak: (n) => `Climb ${n} platforms in a row`,
+  bellows: (n) => `Use the bellows ${n} times`,
+  pickup: (n) => `Catch ${n} power-ups`,
+  total: (n) => `Climb ${n} m in total`,
 };
 
 /** An active goal: its place in the endless list, and how far along it is. */
@@ -49,12 +49,12 @@ function add(goals: Progress[], kind: Kind, amount: number, mode: 'sum' | 'max' 
 
 /** Goals grow over all runs, so a bad run is never wasted. */
 export function countEvent(goals: Progress[], e: SimEvent, w: World): void {
-  if (e.type === 'stomped' && (e.enemy === 'makkhi' || e.enemy === 'kabootar')) add(goals, e.enemy, 1);
+  if (e.type === 'stomped' && (e.enemy === 'moth' || e.enemy === 'toad')) add(goals, e.enemy, 1);
   else if (e.type === 'shotDown') add(goals, 'shoot', 1);
-  else if (e.type === 'biscuit') add(goals, 'biscuit', 1);
+  else if (e.type === 'firefly') add(goals, 'firefly', 1);
   else if (e.type === 'pickup') add(goals, 'pickup', 1);
   else if (e.type === 'landed') {
-    if (e.cooker) add(goals, 'cooker', 1);
+    if (e.bellows) add(goals, 'bellows', 1);
     add(goals, 'streak', w.streak, 'max');
   }
 }
@@ -64,7 +64,7 @@ export function countHeight(goals: Progress[], metres: number): void {
   add(goals, 'total', metres);
 }
 
-/** Swaps finished goals for the next ones. Returns the biscuits they paid. */
+/** Swaps finished goals for the next ones. Returns the fireflies they paid. */
 export function collect(goals: Progress[]): number {
   let paid = 0;
   for (const g of goals) {

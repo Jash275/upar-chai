@@ -8,7 +8,7 @@ export interface Trial {
   seconds: number;
   zone: number;
   cause: DeathCause | 'alive';
-  biscuits: number;
+  fireflies: number;
   /** Times hit by each enemy, for each zone. */
   hitsByZone: Partial<Record<DeathCause, number>>[];
 }
@@ -23,5 +23,5 @@ export function play(skill: SkillName, seed: number, maxMetres: number, maxSecon
     for (const e of w.events) if (e.type === 'hit') hitsByZone[w.zone][e.enemy] = (hitsByZone[w.zone][e.enemy] ?? 0) + 1;
     w.events.length = 0;
   }
-  return { metres: w.height, seconds: Math.round(w.time / STEP) * STEP, zone: w.zone, cause: w.over ?? 'alive', biscuits: w.biscuitCount, hitsByZone };
+  return { metres: w.height, seconds: Math.round(w.time / STEP) * STEP, zone: w.zone, cause: w.over ?? 'alive', fireflies: w.fireflyCount, hitsByZone };
 }

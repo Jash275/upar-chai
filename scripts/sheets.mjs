@@ -16,10 +16,10 @@ async function strip(names, height, out) {
 const only = process.argv.slice(2);
 if (only.length) await strip(only.map((n) => (n.includes('-') ? n : `${n}-phone`)), 1100, 'strip');
 else await Promise.all([
-  strip(['title-phone', 'gully-phone', 'rooftops-phone', 'over-phone'], 1100, 'phones'),
-  strip(['chai2-phone', 'chai1-phone', 'pause-phone', 'sign-phone'], 1100, 'states'),
-  strip(['title-small', 'gully-small', 'over-small'], 900, 'small'),
-  strip(['title-land', 'gully-land', 'over-land'], 390, 'land'),
-  strip(['title-desk', 'gully-desk'], 600, 'desk1'),
-  strip(['rooftops-desk', 'over-desk'], 600, 'desk2'),
+  strip(['title-phone', 'cellar-phone', 'clockwork-phone', 'over-phone'], 1100, 'phones'),
+  strip(['flame2-phone', 'flame1-phone', 'pause-phone', 'sign-phone'], 1100, 'states'),
+  strip(['title-small', 'cellar-small', 'over-small'], 900, 'small'),
+  strip(['title-land', 'cellar-land', 'over-land'], 390, 'land'),
+  strip(['title-desk', 'cellar-desk'], 600, 'desk1'),
+  strip(['clockwork-desk', 'over-desk'], 600, 'desk2'),
 ]);

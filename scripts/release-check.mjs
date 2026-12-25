@@ -9,12 +9,12 @@ const serve = async (outDir, port) => (await preview({ logLevel: 'error', build:
 await build({ logLevel: 'error' });
 // The same minified build with the bot left in, to have something to measure.
 process.env.NODE_ENV = 'development';
-await build({ logLevel: 'error', build: { outDir: 'node_modules/.cache/upar-chai/bot-build', emptyOutDir: true } });
+await build({ logLevel: 'error', build: { outDir: 'node_modules/.cache/upar-flame/bot-build', emptyOutDir: true } });
 process.env.NODE_ENV = 'production';
 const release = await serve('dist', 5301);
-const botBuild = await serve('node_modules/.cache/upar-chai/bot-build', 5302);
+const botBuild = await serve('node_modules/.cache/upar-flame/bot-build', 5302);
 
-const args = ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${resolve('node_modules/.cache/upar-chai/face.y4m')}`];
+const args = ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${resolve('node_modules/.cache/upar-flame/face.y4m')}`];
 const browser = await chromium.launch({ channel: 'chrome', args });
 const kb = (n) => `${Math.round(n / 1000)} kB`;
 let bad = 0;
@@ -57,7 +57,7 @@ const report = (ok, line) => {
 {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const cdp = await page.context().newCDPSession(page);
-  for (const [name, from] of [['gully', 0], ['monsoon', 2100], ['orbit', 6100]]) {
+  for (const [name, from] of [['cellar', 0], ['storm', 2100], ['stars', 6100]]) {
     await page.goto(`${botBuild}?bot&seed=11&from=${from}`);
     await page.waitForSelector('[data-phase=title]');
     if (from === 0) console.log('      GPU:', await page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl'); return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL); }));

@@ -83,11 +83,11 @@ export class Music {
     this.stopRain();
   }
 
-  /** In the monsoon the band plays behind a wall of rain. */
-  setZone(zone: number, monsoon = zone === 4): void {
+  /** In the storm the band plays behind a wall of rain. */
+  setZone(zone: number, storm = zone === 4): void {
     this.zone = zone;
-    this.tone.frequency.setTargetAtTime(monsoon ? 750 : 18000, this.ctx.currentTime, 0.8);
-    if (!monsoon) return this.stopRain();
+    this.tone.frequency.setTargetAtTime(storm ? 750 : 18000, this.ctx.currentTime, 0.8);
+    if (!storm) return this.stopRain();
     if (this.rain || !this.playing) return;
     const src = this.ctx.createBufferSource();
     src.buffer = noiseBuffer(this.ctx);

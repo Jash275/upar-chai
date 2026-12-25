@@ -2,7 +2,7 @@ import { isShootable, type Enemy } from '../sim/enemies';
 import { clamp, wrapDelta } from '../sim/geometry';
 import type { Platform } from '../sim/platforms';
 import { makeRng } from '../sim/rng';
-import { FIELD_W, KAUWA, PATANG, PLAYER, STEP, STORM, WIRE } from '../sim/tuning';
+import { FIELD_W, BAT, WISP, PLAYER, STEP, RAINCLOUD, PIPE } from '../sim/tuning';
 import type { InputState, World } from '../sim/world';
 
 /** How a kind of player behaves. Numbers describe the bot, not the game. */
@@ -32,19 +32,19 @@ function timeTo(vy: number, rise: number): number {
 
 /** How close a point comes to hurting, 0 (clear) to 1 (certain). t is seconds from now. */
 function danger(e: Enemy, x: number, y: number, t: number): number {
-  const ex = e.kind === 'kauwa' && e.state !== 'wait' ? e.x + e.dir * KAUWA.speed * Math.max(0, t - (e.state === 'warn' ? e.left : 0)) : e.x;
+  const ex = e.kind === 'bat' && e.state !== 'wait' ? e.x + e.dir * BAT.speed * Math.max(0, t - (e.state === 'warn' ? e.left : 0)) : e.x;
   const dx = Math.abs(wrapDelta(x, ex));
-  if (e.kind === 'storm') {
+  if (e.kind === 'raincloud') {
     const soon = e.state === 'act' || (e.state === 'warn' && t > e.left - 0.15) || (e.state === 'wait' && e.left < 0.2);
-    return soon && dx < STORM.width / 2 + PLAYER.hitW / 2 + 6 && y < e.y && y > e.y - STORM.length ? 1 : 0;
+    return soon && dx < RAINCLOUD.width / 2 + PLAYER.hitW / 2 + 6 && y < e.y && y > e.y - RAINCLOUD.length ? 1 : 0;
   }
-  if (e.kind === 'wire') {
-    if (dx > WIRE.width / 2 + 26 || y > e.y + 14 || y + PLAYER.hitH < e.y - 14) return 0;
-    const cycle = WIRE.off + WIRE.warn + WIRE.on;
+  if (e.kind === 'pipe') {
+    if (dx > PIPE.width / 2 + 26 || y > e.y + 14 || y + PLAYER.hitH < e.y - 14) return 0;
+    const cycle = PIPE.off + PIPE.warn + PIPE.on;
     const later = ((e.phase + t / cycle) % 1) * cycle;
-    return later > WIRE.off + WIRE.warn - 0.1 ? 1 : 0.05;
+    return later > PIPE.off + PIPE.warn - 0.1 ? 1 : 0.05;
   }
-  if (e.kind === 'patang' && dx < 30 && y < e.y && y + PLAYER.hitH > e.y - PATANG.string) return 1;
+  if (e.kind === 'wisp' && dx < 30 && y < e.y && y + PLAYER.hitH > e.y - WISP.tail) return 1;
   return dx < 48 && y < e.y + 14 && y + PLAYER.hitH > e.y - 24 ? 0.9 : 0;
 }
 
@@ -84,8 +84,8 @@ export function makeBot(name: SkillName, seed: number): (w: World) => InputState
         const spare = q ? q.w / 2 : 0;
         if (Math.abs(dx) - spare > PLAYER.maxVx * t * 0.82) return;
         let score = q ? rise - Math.abs(edge) * 20 : -900;
-        if (q?.cooker) score += 160;
-        if (q && (q.kind === 'patra' || q.kind === 'cloud')) score -= 25;
+        if (q?.bellows) score += 160;
+        if (q && (q.kind === 'cracked' || q.kind === 'smoke')) score -= 25;
         for (const e of foes) {
           let worst = 0;
           // Walk the arc to the platform, and a little way up the next bounce.
@@ -109,7 +109,7 @@ export function makeBot(name: SkillName, seed: number): (w: World) => InputState
         // Landing on either end is how a player steps around something.
         for (const edge of [0, -side, side]) consider(q, edge);
       }
-      input.shoot = foes.some((e) => isShootable(e.kind) && e.y > p.y + 40 && e.y < w.camY + 960 && Math.abs(wrapDelta(p.x, e.x)) < (p.adrak > 0 ? 80 : 24));
+      input.shoot = foes.some((e) => isShootable(e.kind) && e.y > p.y + 40 && e.y < w.camY + 960 && Math.abs(wrapDelta(p.x, e.x)) < (p.triple > 0 ? 80 : 24));
     }
     const dx = wrapDelta(p.x, ((aim % FIELD_W) + FIELD_W) % FIELD_W);
     const brake = (p.vx * Math.abs(p.vx)) / (2 * PLAYER.drag);

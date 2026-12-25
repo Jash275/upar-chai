@@ -1,36 +1,45 @@
-# Upar Chai · ऊपर चाय
+# GLIMB
 
-A small glass of cutting chai climbs from a Mumbai gully to the sky. The chai left in the glass is your health.
+You are Glim, a small living flame in a dark, forgotten tower. Climb, light every lantern on the way, and bring the
+light back to the sky. The flame is also your health: every hit makes it smaller.
+
 A browser game for phone and desktop, built with Phaser 4 and TypeScript.
 
-**Play: https://upar-chai.vercel.app**
+![Climbing through The Clockwork](docs/play.gif)
 
-![Climbing over the rooftops](docs/play.gif)
+![The title and the zones of the tower](docs/zones.png)
 
-![The title and the seven zones: Gully, Chawl, Rooftops, Under construction, Monsoon, Patang sky, Orbit](docs/zones.png)
-
-## How to play
-
-The glass bounces by itself. You steer it, and shoot drops of chai.
-
-| | Move | Shoot | Pause | Mute |
-| --- | --- | --- | --- | --- |
-| Keyboard | Arrows or A / D | Space or click | P or Esc | M |
-| Touch | Hold the left or right half | Drop button | Pause button | In Setting |
-| Phone tilt | Lean the phone | Drop button | Pause button | In Setting |
-| Head (camera) | Tilt your head | Raise your eyebrows | Look away for a second | In Setting |
-
-**Aaj ki Chai** is one tower a day, the same for everyone, changing at midnight in India.
-**Dost ko bhejo** makes a picture of your run and a link that gives a friend the same tower with your height marked in it.
-**Kaise khele** in the menu shows every platform, danger and pickup.
-
-## Run it
+## Play it locally
 
 Needs Node 24.
 
 ```sh
 npm install
-npm run dev            # http://localhost:5199
+npm run dev            # then open http://localhost:5199
+```
+
+## How to play
+
+Glim bounces by itself. You steer, and shoot sparks. Falling off the bottom ends the climb, and so does the third hit.
+
+| | Move | Shoot | Pause | Mute |
+| --- | --- | --- | --- | --- |
+| Keyboard | Arrows or A / D | Space or click | P or Esc | M |
+| Touch | Hold the left or right half | Spark button | Pause button | In Settings |
+| Phone tilt | Lean the phone | Spark button | Pause button | In Settings |
+| Head (camera) | Tilt your head | Raise your eyebrows | Look away for a second | In Settings |
+
+- **Warm light is good, hot pink is danger.** Pink marks eyes, warning lines, and the edges of harmful water and ice.
+- **Lanterns** light up when you land and stay lit. They are only for looks: they never change the score or the difficulty.
+- **Daily Tower** is one tower a day, the same for everyone. It changes at midnight in India.
+- **Challenge a friend** makes a picture of your climb, and a link to the same tower with your height marked in it.
+- **How to play** in the menu shows every platform, danger and pickup.
+
+The tower has seven zones: The Cellar, The Library, The Clockwork, The Belfry, The Storm, The Aurora and The Stars.
+
+## Work on it
+
+```sh
 npm run build          # into dist/
 npm test               # rules, level generator, saving, head control maths
 npm run e2e            # the real game in Chromium, a phone-sized Chromium and WebKit
@@ -45,21 +54,26 @@ npm run release-check  # load size, frame rate and memory of a real build (needs
 ```
 src/sim/     The game itself: plain TypeScript, no Phaser, no clock, no Math.random.
              120 steps a second. The same seed and inputs give the same run, always.
-             Every gameplay number is in tuning.ts.
+             Every gameplay number is in tuning.ts, every drawn size in footprint.ts.
 src/bots/    Three players of different skill, used to balance the numbers.
 src/view/    Draws the sim with Phaser. Decides nothing.
 src/audio/   Effects and music, made with Web Audio while you play.
 src/input/   Keys, touch, phone tilt, head tilt.
 src/ui/      Menus and cards in HTML, so they are sharp and work with a keyboard.
-src/save/    Best heights, biscuits, goals, settings. Bad or blocked storage is survived.
-art/         Hand-written SVG. The build script turns the colours into ink numbers, and a
-             small shader prints them in the five inks of the current zone.
+src/save/    Best heights, fireflies, goals, settings. Bad or blocked storage is survived.
+art/         SVG written for this game. Glim itself has no picture: view/flame.ts draws it from moving shapes.
 ```
 
-- **Levels are fair by construction.** The generator lays a main path that is always within reach, and tests check
-  it on 500 seeds up to 6000 m. Anything new appears alone first, between safe platforms.
-- **Balance is measured.** On 500 seeds each: a careless bot lasts a median of 24 s, an average one 63 s, a strong one
-  239 s (96% pass 3000 m).
+## What was hard
+
+- **Fair levels from a seed.** The generator lays a main path that is always within reach. Anything new appears alone
+  first, between safe platforms. Tests check this on 500 seeds up to 6000 m.
+- **Nothing ever overlaps.** Everything is placed in order of importance: main path, enemies, pickups, spare platforms,
+  fireflies. Each layer sees all that came before, including the whole travel of moving things, and gives way to it.
+  A test compares every pair of objects on those 500 seeds and allows no overlap at all.
+- **Balance.** Three bots of different skill play 500 towers each. Their median climbs last 25 s, 62 s and 249 s, and
+  94% of the strong ones pass 3000 m.
+- **Dark, but fair.** Light is only beauty. Everything you can touch is brighter than the wall behind it, at any flame size.
 
 ### Head control and privacy
 
@@ -67,22 +81,6 @@ Google's Face Landmarker runs in a Web Worker on your device. Pictures from the 
 The library also reports usage numbers to Google and has no setting to stop it, so once it has loaded, the worker's
 network access is taken away. A browser test checks that nothing leaves. The code and model (17.6 MB, about 8 MB
 compressed) come from the game's own address, and only after you ask for head control.
-
-## Before and after
-
-This replaces an earlier pygame version.
-
-| pygame version | Now |
-| --- | --- |
-| Speed depended on the frame rate | Fixed 120 steps a second on any screen |
-| It got easier with height | Harder until 6000 m, checked with bots |
-| Shooting stopped at about 500 points | Works at any height |
-| Falling took about 4 seconds to end the run | Ends as you leave the screen, and restarts in under a second |
-| Platforms overlapped, and none on the right 14% | Spaced, over the whole width |
-| One jetpack was worth about 1080 points | Short rocket and umbrella |
-| The enemy killed from any side, even when landed on | Stomp from above, or shoot |
-| Pause, menu, play started paused | Fixed, and tested |
-| The best score was written many times a second | Written once at the end of a run |
 
 ## What it does not do
 

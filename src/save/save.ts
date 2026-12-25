@@ -1,8 +1,8 @@
-import { GLASSES, type GlassId } from '../names';
+import { LOOKS, type LookId } from '../names';
 import type { World } from '../sim/world';
 import { collect, countHeight, firstGoals, type Progress } from './goals';
 
-const KEY = 'upar-chai';
+const KEY = 'upar-flame';
 
 export type Control = 'touch' | 'tilt' | 'head';
 export interface Settings {
@@ -21,9 +21,9 @@ export interface Save {
   best: number;
   /** Head control is harder, so it has its own best. */
   headBest: number;
-  biscuits: number;
-  glass: GlassId;
-  owned: GlassId[];
+  fireflies: number;
+  look: LookId;
+  owned: LookId[];
   goals: Progress[];
   daily: { day: string; best: number; headBest: number };
   settings: Settings;
@@ -32,12 +32,12 @@ export interface Save {
 const prefersCalm = (): boolean => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const emptySave = (): Save => ({
-  version: 1, best: 0, headBest: 0, biscuits: 0, glass: 'cutting', owned: ['cutting'], goals: firstGoals(), daily: { day: '', best: 0, headBest: 0 },
+  version: 1, best: 0, headBest: 0, fireflies: 0, look: 'ember', owned: ['ember'], goals: firstGoals(), daily: { day: '', best: 0, headBest: 0 },
   settings: { music: 0.7, effects: 0.9, muted: false, calm: prefersCalm(), shake: true, leftHanded: false, control: 'touch' },
 });
 
 const count = (v: unknown, most = 1e9): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(most, Math.floor(v)) : 0);
-const isGlass = (v: unknown): v is GlassId => GLASSES.some((g) => g.id === v);
+const isLook = (v: unknown): v is LookId => LOOKS.some((g) => g.id === v);
 
 /** Anything unexpected in storage becomes a clean value instead of a crash. */
 export function parseSave(text: string | null): Save {
@@ -47,9 +47,9 @@ export function parseSave(text: string | null): Save {
     if (raw?.version !== 1) return save;
     save.best = count(raw.best);
     save.headBest = count(raw.headBest);
-    save.biscuits = count(raw.biscuits);
-    if (Array.isArray(raw.owned)) save.owned = [...new Set<GlassId>(['cutting', ...raw.owned.filter(isGlass)])];
-    if (save.owned.includes(raw.glass)) save.glass = raw.glass;
+    save.fireflies = count(raw.fireflies);
+    if (Array.isArray(raw.owned)) save.owned = [...new Set<LookId>(['ember', ...raw.owned.filter(isLook)])];
+    if (save.owned.includes(raw.look)) save.look = raw.look;
     if (Array.isArray(raw.goals) && raw.goals.length === 3) save.goals = raw.goals.map((g: Partial<Progress> | null) => ({ index: count(g?.index, 1e5), n: count(g?.n) }));
     if (typeof raw.daily?.day === 'string') save.daily = { day: raw.daily.day, best: count(raw.daily.best), headBest: count(raw.daily.headBest) };
     const { settings } = save;
@@ -103,18 +103,18 @@ export function finishRun(save: Save, world: World, { head = false, day = '' } =
   countHeight(save.goals, world.height);
   const goals = save.goals.map((g) => ({ ...g }));
   const reward = collect(save.goals);
-  save.biscuits += world.biscuitCount + reward;
+  save.fireflies += world.fireflyCount + reward;
   return { record, best: save[key], goals, reward };
 }
 
-/** Buys a glass if needed, and wears it. False when there are not enough biscuits. */
-export function wearGlass(save: Save, id: GlassId): boolean {
-  const { cost } = GLASSES.find((g) => g.id === id)!;
+/** Unlocks a look if needed, and wears it. False when there are not enough fireflies. */
+export function wearLook(save: Save, id: LookId): boolean {
+  const { cost } = LOOKS.find((g) => g.id === id)!;
   if (!save.owned.includes(id)) {
-    if (save.biscuits < cost) return false;
-    save.biscuits -= cost;
+    if (save.fireflies < cost) return false;
+    save.fireflies -= cost;
     save.owned.push(id);
   }
-  save.glass = id;
+  save.look = id;
   return true;
 }

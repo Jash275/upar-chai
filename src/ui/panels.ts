@@ -1,11 +1,11 @@
-import { GLASSES, HOW_TO, type GlassId } from '../names';
+import { LOOKS, HOW_TO, type LookId } from '../names';
 import { goalAt, type Progress } from '../save/goals';
-import { wearGlass, type Control, type Save, type Settings } from '../save/save';
+import { flameSvg } from '../view/flame';
+import { wearLook, type Control, type Save, type Settings } from '../save/save';
 
 const files = import.meta.glob<string>(['../../art/game/*.svg', '../../art/ui/*.svg'], { eager: true, query: '?url', import: 'default' });
 /** A composed picture from art/ui if there is one, or the sprite itself. */
 export const art = (name: string): string => files[`../../art/ui/${name}.svg`] ?? files[`../../art/game/${name}.svg`];
-export const glassPicture = (id: GlassId): string => `<span class="glass"><img src="${art(`glass_back_${id}`)}" alt="" /><i></i><img src="${art(`glass_front_${id}`)}" alt="" /></span>`;
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -21,7 +21,7 @@ export const goalRows = (goals: Progress[]): string =>
 export interface PanelHooks {
   /** A setting changed. Already stored in the save. */
   onSettings(changed: keyof Settings): void;
-  /** Something to store: a glass was bought or put on. */
+  /** Something to store: a look was bought or put on. */
   onSave(): void;
   /** Resolves to false when the control cannot be used. */
   onControl(control: Control): Promise<boolean>;
@@ -29,7 +29,7 @@ export interface PanelHooks {
   onTick(): void;
 }
 
-/** Glasses, goals, settings and how to play. Native dialogs: they trap focus and close on Escape. */
+/** Looks, goals, settings and how to play. Native dialogs: they trap focus and close on Escape. */
 export class Panels {
   constructor(private readonly save: Save, private readonly hooks: PanelHooks) {
     for (const button of document.querySelectorAll<HTMLElement>('[data-open]')) {
@@ -45,11 +45,11 @@ export class Panels {
       ({ title, items }) => `<h3>${title}</h3><ul>${items.map(([id, name, line]) => `<li><img src="${art(id)}" alt="" /><p><b>${name}</b>${line}</p></li>`).join('')}</ul>`,
     ).join('');
     el('shelf-list').addEventListener('click', (e) => {
-      const id = (e.target as HTMLElement).closest<HTMLElement>('[data-glass]')?.dataset.glass as GlassId | undefined;
-      if (!id || !wearGlass(save, id)) return;
+      const id = (e.target as HTMLElement).closest<HTMLElement>('[data-look]')?.dataset.look as LookId | undefined;
+      if (!id || !wearLook(save, id)) return;
       hooks.onSave();
       this.fillShelf();
-      el('shelf-list').querySelector<HTMLElement>(`[data-glass="${id}"]`)?.focus();
+      el('shelf-list').querySelector<HTMLElement>(`[data-look="${id}"]`)?.focus();
     });
     this.bindSettings();
   }
@@ -68,11 +68,11 @@ export class Panels {
 
   private fillShelf(): void {
     const { save } = this;
-    el('shelf-biscuits').textContent = String(save.biscuits);
-    el('shelf-list').innerHTML = GLASSES.map(({ id, name, cost }) => {
+    el('shelf-fireflies').textContent = String(save.fireflies);
+    el('shelf-list').innerHTML = LOOKS.map(({ id, name, cost }) => {
       const owned = save.owned.includes(id);
-      const state = save.glass === id ? 'Haath mein' : owned ? 'Uthao' : `${cost} biscuit`;
-      return `<li><button data-glass="${id}" ${!owned && save.biscuits < cost ? 'aria-disabled="true"' : ''} aria-pressed="${save.glass === id}">${glassPicture(id)}<b>${name}</b><span>${state}</span></button></li>`;
+      const state = save.look === id ? 'Wearing' : owned ? 'Wear' : `${cost} fireflies`;
+      return `<li><button data-look="${id}" ${!owned && save.fireflies < cost ? 'aria-disabled="true"' : ''} aria-pressed="${save.look === id}">${flameSvg(id)}<b>${name}</b><span>${state}</span></button></li>`;
     }).join('');
   }
 

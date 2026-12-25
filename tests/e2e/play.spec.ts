@@ -110,11 +110,11 @@ test('music plays only during a run', async ({ page, browserName }) => {
 test('a challenge link gives the same tower and shows the score to beat', async ({ page }) => {
   await page.goto('/?seed=77&beat=640');
   await page.waitForSelector('[data-phase=title]');
-  await expect(page.locator('#title-note')).toHaveText('Dost ka score 640 m');
+  await expect(page.locator('#title-note')).toHaveText('Your friend reached 640 m');
   expect(await page.evaluate(() => window.session.world.seed)).toBe(77);
   await page.click('#play');
   await fall(page);
-  await expect(page.locator('#card-news')).toContainText('Dost ka score 640 m');
+  await expect(page.locator('#card-news')).toContainText('Your friend reached 640 m');
   await page.click('#share');
   await expect(page.locator('#sharing')).toBeVisible();
   await page.keyboard.press('Escape');

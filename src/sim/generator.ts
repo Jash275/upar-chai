@@ -1,14 +1,14 @@
 import { Director } from './director';
 import { makeEnemy, type Enemy, type EnemyKind } from './enemies';
 import type { LessonId } from './events';
-import { boxAt, COIN_SIZE, cookerBox, ENEMY_SIZE, enemyBox, overlap, PICKUP_SIZE, platformBox, type Box } from './footprint';
+import { boxAt, COIN_SIZE, bellowsBox, ENEMY_SIZE, enemyBox, overlap, PICKUP_SIZE, platformBox, type Box } from './footprint';
 import { clamp, lerp, wrapDelta, wrapX } from './geometry';
 import type { Step } from './patterns';
-import type { Biscuit, Pickup, PickupKind } from './pickups';
+import type { Firefly, Pickup, PickupKind } from './pickups';
 import { isFragile, type Platform, type PlatformKind } from './platforms';
 import { peakHeight, reachAt } from './reach';
 import { between, makeRng, type Rng } from './rng';
-import { FIELD_W, GAP, GEN, KABOOTAR, KAUWA, LESSON, MAKKHI, PATANG, PICKUP, PLATFORM, PX_PER_M, STORM, SWING, WIRE, ZONES, zoneIndexAt, type Thing } from './tuning';
+import { FIELD_W, GAP, GEN, TOAD, BAT, LESSON, MOTH, WISP, PICKUP, PLATFORM, PX_PER_M, RAINCLOUD, SWING, PIPE, ZONES, zoneIndexAt, type Thing } from './tuning';
 
 /** A painted prompt in the world, for the first run. */
 export interface Lesson {
@@ -20,7 +20,7 @@ export interface Lesson {
 export interface Level {
   platforms: Platform[];
   enemies: Enemy[];
-  biscuits: Biscuit[];
+  fireflies: Firefly[];
   pickups: Pickup[];
   lessons: Lesson[];
 }
@@ -43,9 +43,9 @@ const within = (r: Rng, [lo, hi]: readonly [number, number], [a, b]: readonly [n
 
 /** Enemies that hang in one place, and how far a landing must stay from them. */
 const HANGS: Partial<Record<EnemyKind, { clearance: number; below: number }>> = {
-  makkhi: { clearance: MAKKHI.clearance, below: 0 },
-  wire: { clearance: WIRE.clearance, below: 0 },
-  patang: { clearance: PATANG.clearance, below: PATANG.string },
+  moth: { clearance: MOTH.clearance, below: 0 },
+  pipe: { clearance: PIPE.clearance, below: 0 },
+  wisp: { clearance: WISP.clearance, below: WISP.tail },
 };
 
 /** True when nobody hangs where the player would stand on this platform. */
@@ -91,6 +91,8 @@ type Layer = (typeof LAYERS)[number];
 const LOOK: Record<Layer, number> = { main: 0, foes: 1150, pickups: 680, spares: 300, coins: 570 };
 /** Clear space around everything. */
 const SPARE = 8;
+/** How far up and down a thing looks for a free place, in px. Set so that a tower holds as many enemies and spare platforms as its chances ask for, no more and no fewer. */
+const SEARCH = { foe: 0, spare: 12 };
 /** Used spots are looked up by height, in rows this tall. */
 const ROW = 128;
 
@@ -129,14 +131,14 @@ export class Generator {
   private platforms: { p: Platform; layer: number }[] = [];
   private hanging: { e: Enemy; layer: number }[] = [];
 
-  constructor(seed: number, private readonly out: Level, startY: number, lessons: boolean, private readonly chaiLeft: () => number) {
+  constructor(seed: number, private readonly out: Level, startY: number, lessons: boolean, private readonly flameLeft: () => number) {
     this.level = makeRng(seed, 'level');
     this.extras = makeRng(seed, 'spares');
     this.foes = makeRng(seed, 'enemies');
     this.prizes = makeRng(seed, 'pickups');
     this.treats = makeRng(seed, 'coins');
     this.director = new Director(makeRng(seed, 'director'), startY / PX_PER_M, lessons);
-    this.last = this.platform('counter', FIELD_W / 2, startY, PLATFORM.startW);
+    this.last = this.platform('hearth', FIELD_W / 2, startY, PLATFORM.startW);
     this.last.main = true;
     this.addPlatform(this.last, 0);
   }
@@ -194,7 +196,7 @@ export class Generator {
   private platform(kind: PlatformKind, x: number, y: number, w: number, reach = 0, reachY = 0, phase = 0): Platform {
     return {
       id: this.nextId++, kind, x, y, prevX: x, prevY: y, w, homeX: x, homeY: y, reach, reachY, phase,
-      cooker: false, main: false, broken: false, vy: 0, gone: 0,
+      bellows: false, main: false, broken: false, vy: 0, gone: 0,
     };
   }
 
@@ -204,7 +206,7 @@ export class Generator {
     const inside = { ...box, l: Math.max(0, box.l), r: Math.min(FIELD_W, box.r) };
     return (
       this.free(inside, layer) &&
-      (!p.cooker || this.free(cookerBox(p), layer, p.id)) &&
+      (!p.bellows || this.free(bellowsBox(p), layer, p.id)) &&
       this.platforms.every((q) => q.layer > layer || spaced(p, q.p)) &&
       this.hanging.every((h) => h.layer > layer || safeLanding(p, h.e))
     );
@@ -213,7 +215,7 @@ export class Generator {
   private addPlatform(p: Platform, layer: number): void {
     this.platforms.push({ p, layer });
     this.take(platformBox(p), layer, p.id);
-    if (p.cooker) this.take(cookerBox(p), layer, p.id);
+    if (p.bellows) this.take(bellowsBox(p), layer, p.id);
     this.out.platforms.push(p);
   }
 
@@ -234,7 +236,7 @@ export class Generator {
     const from = this.last;
     const metres = from.homeY / PX_PER_M;
     const hard = clamp(metres / GEN.hardAt, 0, 1);
-    const first = from.kind === 'counter';
+    const first = from.kind === 'hearth';
     const next = this.placeMain(step, from, hard, metres, first);
     next.main = true;
     this.addPlatform(next, 0);
@@ -244,18 +246,18 @@ export class Generator {
     // The first meeting with an enemy must happen, so it takes its place before the path goes on.
     if (step.meet) this.addFoe(step.foe!, stage, 0);
     if (step.lesson === 'shoot') {
-      const half = MAKKHI.loopX + ENEMY_SIZE.makkhi.half;
-      this.addEnemy(makeEnemy(this.nextId++, 'makkhi', clamp(next.homeX, half, FIELD_W - half), next.homeY + LESSON.flyAbove, 0), 0);
+      const half = MOTH.loopX + ENEMY_SIZE.moth.half;
+      this.addEnemy(makeEnemy(this.nextId++, 'moth', clamp(next.homeX, half, FIELD_W - half), next.homeY + LESSON.mothAbove, 0), 0);
     }
-    if (step.lesson === 'stomp') this.addPigeon(lerp(from.homeY, next.homeY, 0.5), next.w, 0);
+    if (step.lesson === 'stomp') this.addToad(lerp(from.homeY, next.homeY, 0.5), next.w, 0);
     if (step.lesson) this.out.lessons.push({ id: step.lesson, y: next.homeY, done: false });
   }
 
   private kindFor(step: Step, from: Platform, metres: number): PlatformKind {
-    let kind: PlatformKind = step.kind ?? 'chajja';
+    let kind: PlatformKind = step.kind ?? 'ledge';
     if (!step.kind) {
       let roll = this.level();
-      for (const [k, share] of Object.entries(ZONES[zoneIndexAt(metres)].mix) as [Exclude<PlatformKind, 'counter' | 'chajja'>, number][]) {
+      for (const [k, share] of Object.entries(ZONES[zoneIndexAt(metres)].mix) as [Exclude<PlatformKind, 'hearth' | 'ledge'>, number][]) {
         roll -= share;
         if (roll < 0) {
           if (this.director.met.has(k)) kind = k;
@@ -263,13 +265,13 @@ export class Generator {
         }
       }
     }
-    return isFragile(kind) && isFragile(from.kind) ? 'chajja' : kind;
+    return isFragile(kind) && isFragile(from.kind) ? 'ledge' : kind;
   }
 
   private placeMain(step: Step, from: Platform, hard: number, metres: number, first: boolean): Platform {
     const r = this.level;
     const kind = this.kindFor(step, from, metres);
-    const reach = kind === 'trolley' ? between(r, ...PLATFORM.trolleyReach) : 0;
+    const reach = kind === 'cart' ? between(r, ...PLATFORM.cartReach) : 0;
     const reachY = kind === 'lift' ? between(r, ...PLATFORM.liftReach) : 0;
     const range = first ? GEN.gapFirst : ([lerp(GEN.gapEasy[0], GEN.gapHard[0], hard), lerp(GEN.gapEasy[1], GEN.gapHard[1], hard)] as const);
     const travel = reachY + from.reachY;
@@ -280,7 +282,7 @@ export class Generator {
     const phase = step.cross ? from.phase + 0.5 : r();
     const make = (k: PlatformKind, x: number, gap: number) => {
       const p = this.platform(k, x, from.homeY + gap, w, k === kind ? reach : 0, k === kind ? reachY : 0, phase);
-      p.cooker = step.cooker ?? false; // decided first, so its height counts
+      p.bellows = step.bellows ?? false; // decided first, so its height counts
       return p;
     };
     if (lesson) return make(kind, [0, LESSON.left, LESSON.edge, LESSON.farEdge][step.x!], wantedGap);
@@ -296,7 +298,7 @@ export class Generator {
       if (wanted && d <= limit && this.fits(p, 0)) return p;
     }
     // No luck: look at every position, at this height first and then higher.
-    for (const k of kind === 'chajja' ? [kind] : [kind, 'chajja' as const]) {
+    for (const k of kind === 'ledge' ? [kind] : [kind, 'ledge' as const]) {
       for (let gap = wantedGap; gap <= most; gap += 6) {
         for (const dx of outward(12, FIELD_W / 2)) {
           const p = make(k, from.homeX + dx, gap);
@@ -334,7 +336,7 @@ export class Generator {
     const middle = lerp(from.homeY, next.homeY, 0.5);
     const { half } = ENEMY_SIZE[kind];
     // Tried in order until one is free: the height it wants, then nearby ones.
-    const heights = must ? [...outward(12, 240), ...outward(12, 360).filter((d) => d > 240)] : outward(12, 72);
+    const heights = must ? [...outward(12, 240), ...outward(12, 360).filter((d) => d > 240)] : outward(12, SEARCH.foe);
     const clear = (e: Enemy) => {
       const hang = HANGS[kind];
       const room = (p: Platform) => Math.abs(wrapDelta(e.homeX, p.homeX)) - p.reach >= hang!.clearance;
@@ -353,45 +355,45 @@ export class Generator {
       if (must) throw new Error(`no room to meet the ${kind} at ${Math.round(y / PX_PER_M)} m`);
     };
     switch (kind) {
-      case 'kabootar':
-        return this.addPigeon(middle, next.w, layer);
-      case 'kauwa': {
+      case 'toad':
+        return this.addToad(middle, next.w, layer);
+      case 'bat': {
         const dir = r() < 0.5 ? 1 : -1;
         for (const dy of heights) {
           for (const d of [dir, -dir]) {
-            const e = makeEnemy(0, kind, d > 0 ? KAUWA.edge : FIELD_W - KAUWA.edge, next.homeY + KAUWA.above + KAUWA.dip + dy, phase, d);
+            const e = makeEnemy(0, kind, d > 0 ? BAT.edge : FIELD_W - BAT.edge, next.homeY + BAT.above + BAT.dip + dy, phase, d);
             if (clear(e)) return this.addEnemy({ ...e, id: this.nextId++ }, layer);
           }
         }
         if (must) throw new Error(`no room to meet the ${kind} at ${Math.round(next.homeY / PX_PER_M)} m`);
         return;
       }
-      case 'storm':
-        return search(next.homeY + STORM.above, half, FIELD_W - half);
-      case 'makkhi':
-        return search(middle + 40, MAKKHI.loopX + half, FIELD_W - MAKKHI.loopX - half);
-      case 'wire':
+      case 'raincloud':
+        return search(next.homeY + RAINCLOUD.above, half, FIELD_W - half);
+      case 'moth':
+        return search(middle + 40, MOTH.loopX + half, FIELD_W - MOTH.loopX - half);
+      case 'pipe':
         return search(middle + 20, half, FIELD_W - half);
-      case 'patang':
-        return search(next.homeY + PATANG.above, PATANG.drift + half, FIELD_W - PATANG.drift - half);
+      case 'wisp':
+        return search(next.homeY + WISP.above, WISP.drift + half, FIELD_W - WISP.drift - half);
     }
   }
 
-  /** A pigeon brings its own platform, next to the path and never on it. */
-  private addPigeon(y: number, w: number, layer: 0 | 1): void {
+  /** A toad brings its own platform, next to the path and never on it. */
+  private addToad(y: number, w: number, layer: 0 | 1): void {
     const r = layer === 0 ? this.level : this.foes;
     const phase = r();
     for (const dy of outward(12, layer === 0 ? 240 : 72)) {
       for (let i = 0; i < 8; i++) {
-        const p = this.platform('chajja', between(r, w / 2, FIELD_W - w / 2), y + dy, w);
+        const p = this.platform('ledge', between(r, w / 2, FIELD_W - w / 2), y + dy, w);
         if (this.sit(p, phase, layer)) return;
       }
     }
-    if (layer === 0) throw new Error(`no room to meet the pigeon at ${Math.round(y / PX_PER_M)} m`);
+    if (layer === 0) throw new Error(`no room to meet the toad at ${Math.round(y / PX_PER_M)} m`);
   }
 
   private sit(p: Platform, phase: number, layer: number): boolean {
-    const e = makeEnemy(this.nextId++, 'kabootar', p.homeX, p.homeY + KABOOTAR.radius, phase);
+    const e = makeEnemy(this.nextId++, 'toad', p.homeX, p.homeY + TOAD.radius, phase);
     if (!this.fits(p, layer) || !this.free(enemyBox(e), layer, p.id)) return false;
     this.addPlatform(p, layer);
     this.addEnemy(e, layer, p.id);
@@ -423,7 +425,7 @@ export class Generator {
     const { step, from, next } = s;
     const r = this.extras;
     if (step.treat === 'risk') {
-      const guarded = s.met.has('kabootar') && r() < 0.6;
+      const guarded = s.met.has('toad') && r() < 0.6;
       s.side = this.addSpare(lerp(from.homeY, next.homeY, 0.55), next.w, guarded);
     }
     if (!step.calm && !s.first && r() < lerp(GEN.extraEasy, GEN.extraHard, s.hard)) this.addSpare(lerp(from.homeY, next.homeY, between(r, 0.2, 0.9)), next.w, false);
@@ -432,13 +434,15 @@ export class Generator {
   private addSpare(y: number, w: number, guarded: boolean): Platform | undefined {
     const phase = this.extras();
     for (const guard of guarded ? [true, false] : [false]) {
-      for (let i = 0; i < 14; i++) {
-        const p = this.platform('chajja', between(this.extras, w / 2, FIELD_W - w / 2), y, w);
-        if (guard) {
-          if (this.sit(p, phase, 3)) return p;
-        } else if (this.fits(p, 3)) {
-          this.addPlatform(p, 3);
-          return p;
+      for (const dy of outward(12, SEARCH.spare)) {
+        for (let i = 0; i < 14; i++) {
+          const p = this.platform('ledge', between(this.extras, w / 2, FIELD_W - w / 2), y + dy, w);
+          if (guard) {
+            if (this.sit(p, phase, 3)) return p;
+          } else if (this.fits(p, 3)) {
+            this.addPlatform(p, 3);
+            return p;
+          }
         }
       }
     }
@@ -450,7 +454,7 @@ export class Generator {
   private layCoins(s: Stage): void {
     const { step, from, next, side } = s;
     if (side) for (let i = 0; i < 4; i++) this.addCoin(side.homeX, side.homeY + 80 + i * 47);
-    if (step.treat === 'line' || (!step.treat && !s.first && this.treats() < GEN.biscuitChance)) this.addLine(from, next);
+    if (step.treat === 'line' || (!step.treat && !s.first && this.treats() < GEN.fireflyChance)) this.addLine(from, next);
     if (s.prize) this.addPrize(s.prize, next);
   }
 
@@ -461,7 +465,7 @@ export class Generator {
       const box = boxAt(COIN_SIZE, at.x, at.y);
       if (!this.free(box, 4)) continue;
       this.take(box, 4);
-      if (!ghost) this.out.biscuits.push({ id: this.nextId++, ...at });
+      if (!ghost) this.out.fireflies.push({ id: this.nextId++, ...at });
       return;
     }
   }
@@ -477,17 +481,17 @@ export class Generator {
     }
   }
 
-  /** Kettles depend on how much chai is left, so only the prize changes, never the tower. */
+  /** Oils depend on how much flame is left, so only the prize changes, never the tower. */
   private addPrize({ at, luck, choice }: NonNullable<Stage['prize']>, on: Platform): void {
     let kind: PickupKind | undefined;
-    if (luck < PICKUP.kettle[this.chaiLeft()]) kind = 'kettle';
+    if (luck < PICKUP.oil[this.flameLeft()]) kind = 'oil';
     else {
       const name = pick(Object.entries(PICKUP.weights), choice);
       if (name !== 'none') kind = name as PickupKind;
     }
     const mid = at ?? { x: on.homeX, y: on.homeY + PICKUP.hover };
     if (kind && at) this.out.pickups.push({ id: this.nextId++, kind, ...at });
-    if (!kind && at) this.out.biscuits.push({ id: this.nextId++, ...at });
+    if (!kind && at) this.out.fireflies.push({ id: this.nextId++, ...at });
     // The coins of an empty rest spot keep their places either way.
     for (const dx of [-56, 56]) this.addCoin(clamp(mid.x + dx, COIN_SIZE.half, FIELD_W - COIN_SIZE.half), mid.y, kind !== undefined);
   }

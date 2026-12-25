@@ -1,7 +1,6 @@
-import '@fontsource/mukta/latin-500.css';
-import '@fontsource/mukta/latin-700.css';
-import '@fontsource/yatra-one/devanagari-400.css';
-import '@fontsource/yatra-one/latin-400.css';
+import '@fontsource/nunito/latin-600.css';
+import '@fontsource/nunito/latin-800.css';
+import '@fontsource/fredoka/latin-600.css';
 import './ui/style.css';
 import Phaser from 'phaser';
 import { Audio } from './audio/audio';
@@ -10,7 +9,7 @@ import { HeadCamera } from './input/headCamera';
 import { Input } from './input/input';
 import { Tilt } from './input/tilt';
 import { challengeLink, dailySeed, dayInIndia, readChallenge, untilNextDay, type Mode } from './modes';
-import { CAUSE_TEXT, GAME_NAME, ZONE_NAMES, type GlassId } from './names';
+import { CAUSE_TEXT, GAME_NAME, ZONE_NAMES, type LookId } from './names';
 import { countEvent } from './save/goals';
 import { finishRun, loadSave, storeSave, type Settings } from './save/save';
 import { Session } from './session';
@@ -19,7 +18,6 @@ import { HEAD_PROBLEM, openHeadPanel } from './ui/headPanel';
 import { Panels } from './ui/panels';
 import { Screens, type RunEnd } from './ui/screens';
 import { copyLink, drawCard, sendCard, type ShareData } from './ui/share';
-import { FilterInk } from './view/inks';
 import { GameScene, type Marker } from './view/GameScene';
 
 /** The lessons come back until a run has gone past them. */
@@ -35,7 +33,7 @@ const tilt = new Tilt();
 const head = new HeadCamera(['head-preview', 'head-small'].map((id) => el(id) as HTMLCanvasElement));
 const byHead = () => save.settings.control === 'head';
 
-// ?from, ?bot and ?glass are tools for screenshots and tests. The release build ignores them.
+// ?from, ?bot and ?look are tools for screenshots and tests. The release build ignores them.
 const dev = new URLSearchParams(import.meta.env.DEV ? location.search : '');
 const challenge = readChallenge(location.search);
 let mode: Mode = challenge ? 'challenge' : 'endless';
@@ -61,19 +59,19 @@ if (import.meta.env.DEV && dev.has('bot')) {
 function markers(): Marker[] {
   const key = byHead() ? 'headBest' : 'best';
   const best = mode === 'daily' ? (save.daily.day === day ? save.daily[key] : 0) : save[key];
-  const list = best > 0 ? [{ metres: best, label: mode === 'daily' ? 'Aaj ka best' : 'Best' }] : [];
-  return mode === 'challenge' ? [...list, { metres: challenge!.beat, label: 'Dost' }] : list;
+  const list = best > 0 ? [{ metres: best, label: mode === 'daily' ? 'Best today' : 'Best' }] : [];
+  return mode === 'challenge' ? [...list, { metres: challenge!.beat, label: 'Friend' }] : list;
 }
 
 function news(metres: number): string {
   if (mode === 'daily') return `Daily Tower. Best today ${save.daily[byHead() ? 'headBest' : 'best']} m`;
   if (mode !== 'challenge') return '';
   const { beat } = challenge!;
-  return metres > beat ? `Dost ko haraya! Uska score ${beat} m tha` : `Dost ka score ${beat} m. ${beat - metres + 1} m aur chahiye`;
+  return metres > beat ? `You beat your friend's ${beat} m!` : `Your friend reached ${beat} m. ${beat - metres + 1} m to go`;
 }
 
 const scene = new GameScene(session, input, {
-  glass: () => (dev.get('glass') as GlassId | null) ?? save.glass,
+  look: () => (dev.get('look') as LookId | null) ?? save.look,
   settings: () => save.settings,
   markers,
   onEvent(e, world) {
@@ -92,7 +90,7 @@ const scene = new GameScene(session, input, {
       if (session.phase === 'title') fillTitle();
       el('mode-tag').hidden = mode !== 'daily';
     }
-    screens.show(session, end);
+    screens.show(session, end, scene.lanterns);
     el('title').style.translate = `calc(${scene.panel.x}px - 50%) calc(${scene.panel.y}px - 50%)`;
   },
 });
@@ -101,8 +99,8 @@ let shownPhase = '';
 function fillTitle(): void {
   const today = dayInIndia(Date.now());
   const key = byHead() ? 'headBest' : 'best';
-  el('daily-best').textContent = save.daily.day === today && save.daily[key] ? `aaj ${save.daily[key]} m` : '';
-  el('title-note').textContent = mode === 'challenge' ? `Dost ka score ${challenge!.beat} m` : save[key] ? `Best ${save[key]} m` : '';
+  el('daily-best').textContent = save.daily.day === today && save.daily[key] ? `best ${save.daily[key]} m` : '';
+  el('title-note').textContent = mode === 'challenge' ? `Your friend reached ${challenge!.beat} m` : save[key] ? `Best ${save[key]} m` : '';
 }
 
 const play = () => {
@@ -170,7 +168,7 @@ const panels = new Panels(save, {
   onCalibrate: () => {
     if (byHead()) head.steer.calibrate();
     else tilt.calibrate();
-    toast(byHead() ? 'Do second seedha dekho' : 'Ho gaya');
+    toast(byHead() ? 'Look straight for two seconds' : 'Done');
   },
   async onControl(control) {
     if (control !== 'tilt') tilt.stop();
@@ -182,7 +180,7 @@ const panels = new Panels(save, {
       return works;
     }
     const allowed = await tilt.start();
-    if (!allowed) toast('Phone ne tilt ki permission nahi di');
+    if (!allowed) toast('The phone did not allow tilt');
     return allowed;
   },
 });
@@ -197,7 +195,7 @@ function leaveHead(): void {
 head.onLost = () => {
   if (!byHead() || session.phase !== 'playing') return;
   session.pause();
-  toast('Chehra nahi dikh raha, isliye ruk gaye');
+  toast('Paused: I cannot see your face');
 };
 head.onProblem = (why) => {
   leaveHead();
@@ -205,7 +203,7 @@ head.onProblem = (why) => {
   session.pause();
   save.settings.control = 'touch';
   panels.syncSettings();
-  toast(`${HEAD_PROBLEM[why]} Ab keys ya touch se khelo.`);
+  toast(`${HEAD_PROBLEM[why]} Play with keys or touch.`);
 };
 window.addEventListener('pagehide', leaveHead);
 // iPhones want the permission from a tap in every visit.
@@ -224,8 +222,8 @@ let shared: ShareData | undefined;
 on('share', async () => {
   const w = session.world;
   shared = {
-    metres: w.height, zone: ZONE_NAMES[ZONES[w.zone].id].latin, cause: CAUSE_TEXT[w.over ?? 'fall'], glass: save.glass,
-    link: challengeLink(location.href, { seed: w.seed, beat: Math.max(1, w.height) }),
+    metres: w.height, zone: ZONE_NAMES[ZONES[w.zone].id], cause: CAUSE_TEXT[w.over ?? 'fall'], look: save.look,
+    lanterns: scene.lanterns, link: challengeLink(location.href, { seed: w.seed, beat: Math.max(1, w.height) }),
   };
   panels.open('sharing');
   await drawCard(shareCanvas, shared);
@@ -245,7 +243,7 @@ window.addEventListener('keydown', (e) => {
     save.settings.muted = !save.settings.muted;
     applySettings('muted');
     panels.syncSettings();
-    toast(save.settings.muted ? 'Awaaz band' : 'Awaaz chalu');
+    toast(save.settings.muted ? 'Sound off' : 'Sound on');
   }
 });
 // Browsers allow sound only from inside a gesture.
@@ -263,16 +261,15 @@ document.addEventListener('visibilitychange', () => {
 const density = () => Math.min(window.devicePixelRatio, 2);
 
 async function boot(): Promise<void> {
-  document.title = GAME_NAME.latin;
+  document.title = GAME_NAME;
   // Canvas text is drawn once, so the fonts have to be ready first.
-  await document.fonts.load('40px "Yatra One"', GAME_NAME.hindi + GAME_NAME.latin);
+  await document.fonts.load('600 40px Fredoka');
   const game = new Phaser.Game({
     type: Phaser.WEBGL,
     parent: surface,
     banner: false,
     audio: { noAudio: true }, // sound is our own Web Audio code
     input: false, // input/ listens to the page itself
-    render: { renderNodes: { FilterInk } } as Phaser.Types.Core.RenderConfig,
     scale: { mode: Phaser.Scale.NONE, width: window.innerWidth * density(), height: window.innerHeight * density(), zoom: 1 / density() },
     scene,
   });

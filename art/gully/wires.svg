@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="540" height="150">
-  <g fill="none" stroke="#DAC69F" stroke-width="3"><path d="M0 22q270 90 540 8M0 40q270 60 540-14"/></g>
-  <path d="M0 58q270 106 540 0" fill="none" stroke="#DAC69F" stroke-width="2.500"/>
-  <g fill="#E8D8B5"><path d="M44 74h24l-12 26zM132 98h24l-12 26zM220 110h24l-12 26zM308 110h24l-12 26zM396 98h24l-12 26zM484 74h24l-12 26z"/></g>
-  <g fill="#DAC69F"><path d="M88 87h24l-12 26zM176 106h24l-12 26zM264 112h24l-12 26zM352 106h24l-12 26zM440 87h24l-12 26z"/></g>
-</svg>

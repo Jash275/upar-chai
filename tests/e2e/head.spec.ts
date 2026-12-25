@@ -39,7 +39,7 @@ test('steers with a drawn face, keeps everything on the device, and stops the ca
   // The clip ends with nobody in the picture.
   await page.click('#play');
   await expect.poll(() => phase(page), { timeout: 15000 }).toBe('paused');
-  await expect(page.locator('#toast')).toContainText('Chehra');
+  await expect(page.locator('#toast')).toContainText('cannot see your face');
 
   // The library's own usage reports cannot leave the worker.
   expect(await page.workers()[0].evaluate(() => fetch('https://example.com').catch((e: Error) => e.message))).toBe('offline by design');
@@ -52,7 +52,7 @@ test('steers with a drawn face, keeps everything on the device, and stops the ca
 });
 
 test('without a camera it says so, and the normal controls stay', async ({ page }) => {
-  for (const [name, words] of [['NotAllowedError', 'permission'], ['NotFoundError', 'nahi mila']]) {
+  for (const [name, words] of [['NotAllowedError', 'not allowed'], ['NotFoundError', 'No camera']]) {
     await page.evaluate((n) => (navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('', n))), name);
     await page.locator('nav [data-open=settings]').click({ force: true });
     await page.locator('[name=control][value=head]').click();

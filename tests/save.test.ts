@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { leanToMove } from '../src/input/tilt';
 import { challengeLink, dailySeed, dayInIndia, readChallenge, untilNextDay } from '../src/modes';
 import { collect, countEvent, firstGoals, goalAt } from '../src/save/goals';
-import { emptySave, finishRun, parseSave, wearGlass } from '../src/save/save';
+import { emptySave, finishRun, parseSave, wearLook } from '../src/save/save';
 import { World } from '../src/sim/world';
 
 describe('save', () => {
   it('old bug 11: progress survives storage, and bad storage never crashes', () => {
-    const full = { ...emptySave(), best: 214, biscuits: 90, owned: ['cutting', 'steel'] as const, glass: 'steel' as const };
+    const full = { ...emptySave(), best: 214, fireflies: 90, owned: ['ember', 'blue'] as const, look: 'blue' as const };
     expect(parseSave(JSON.stringify(full))).toEqual(full);
     for (const bad of [null, '', '{', '[]', '7', '{"version":9,"best":5}', '{"version":1,"best":"x","goals":null}', '{"version":1,"best":-3,"goals":[1,2],"settings":7,"daily":0}']) {
       expect(parseSave(bad)).toEqual(emptySave());
@@ -15,9 +15,9 @@ describe('save', () => {
   });
 
   it('rejects values nobody could have saved', () => {
-    const s = parseSave('{"version":1,"glass":"thermos","owned":["gold"],"goals":[null,{"index":-4,"n":"x"},{"index":2}],"settings":{"music":9,"control":"mind"}}');
-    expect(s.glass).toBe('cutting');
-    expect(s.owned).toEqual(['cutting']);
+    const s = parseSave('{"version":1,"look":"thermos","owned":["gold"],"goals":[null,{"index":-4,"n":"x"},{"index":2}],"settings":{"music":9,"control":"mind"}}');
+    expect(s.look).toBe('ember');
+    expect(s.owned).toEqual(['ember']);
     expect(s.goals).toEqual([{ index: 0, n: 0 }, { index: 0, n: 0 }, { index: 2, n: 0 }]);
     expect(s.settings).toEqual(emptySave().settings);
   });
@@ -34,14 +34,14 @@ describe('save', () => {
     expect(save.daily).toEqual({ day: '2026-01-02', best: 200, headBest: 0 });
   });
 
-  it('sells a glass once, and only for enough biscuits', () => {
+  it('sells a look once, and only for enough fireflies', () => {
     const save = emptySave();
-    expect(wearGlass(save, 'steel')).toBe(false);
-    save.biscuits = 200;
-    expect(wearGlass(save, 'steel')).toBe(true);
-    wearGlass(save, 'cutting');
-    wearGlass(save, 'steel');
-    expect(save).toMatchObject({ biscuits: 50, glass: 'steel' });
+    expect(wearLook(save, 'blue')).toBe(false);
+    save.fireflies = 200;
+    expect(wearLook(save, 'blue')).toBe(true);
+    wearLook(save, 'ember');
+    wearLook(save, 'blue');
+    expect(save).toMatchObject({ fireflies: 50, look: 'blue' });
   });
 });
 
@@ -49,7 +49,7 @@ describe('goals', () => {
   it('counts over runs, pays once, and brings the next goal', () => {
     const goals = firstGoals();
     const w = new World(1);
-    for (let i = 0; i < 5; i++) countEvent(goals, { type: 'stomped', enemy: 'makkhi', x: 0, y: 0 }, w);
+    for (let i = 0; i < 5; i++) countEvent(goals, { type: 'stomped', enemy: 'moth', x: 0, y: 0 }, w);
     expect(goals[0].n).toBe(goalAt(0).target);
     expect(collect(goals)).toBe(goalAt(0).reward);
     expect(goals.map((g) => g.index)).toEqual([3, 1, 2]);

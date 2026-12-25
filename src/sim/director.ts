@@ -19,7 +19,7 @@ export class Director {
   next(metres: number): Pattern {
     if (this.lessonsLeft) {
       this.lessonsLeft = false;
-      for (const t of ['cooker', 'makkhi'] as const) this.met.add(t);
+      for (const t of ['bellows', 'moth'] as const) this.met.add(t);
       return LESSONS;
     }
     const zone = zoneIndexAt(metres);

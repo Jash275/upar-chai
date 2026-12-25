@@ -11,7 +11,7 @@ export interface Volumes {
 }
 
 const NEARBY = 420;
-const PICKUP_SOUND = { chhatri: 'pickup', adrak: 'pickup', rocket: 'rocket', saucer: 'saucer', kettle: 'kettle' } as const;
+const PICKUP_SOUND = { skylantern: 'pickup', triple: 'pickup', firework: 'firework', shield: 'shield', oil: 'oil' } as const;
 
 /** All sound. Silent until unlock() is called from a tap or a key press. */
 export class Audio {
@@ -93,9 +93,9 @@ export class Audio {
   react(e: SimEvent, w: World): void {
     switch (e.type) {
       case 'landed':
-        return e.cooker ? this.play('cooker') : this.play('bounce', 1 + Math.min(w.streak, 14) * 0.028);
+        return e.bellows ? this.play('bellows') : this.play('bounce', 1 + Math.min(w.streak, 14) * 0.028);
       case 'broke':
-        return this.play(e.platform === 'cloud' ? 'cloud' : 'tin');
+        return this.play(e.platform === 'smoke' ? 'smoke' : 'tin');
       case 'shot':
         return this.play('shot');
       case 'stomped':
@@ -106,9 +106,9 @@ export class Audio {
       case 'hit':
         return this.play('hit');
       case 'blocked':
-        return this.play('saucer');
-      case 'biscuit':
-        return this.play('biscuit');
+        return this.play('shield');
+      case 'firefly':
+        return this.play('firefly');
       case 'pickup':
         return this.play(PICKUP_SOUND[e.pickup]);
       case 'streak':
@@ -116,8 +116,8 @@ export class Audio {
       case 'learned':
         return this.play('learned');
       case 'warned':
-        if (Math.abs(e.y - w.player.y) > NEARBY * (e.enemy === 'storm' ? 2 : 1)) return;
-        return this.play(e.enemy === 'kauwa' ? 'caw' : e.enemy === 'wire' ? 'buzz' : 'rumble');
+        if (Math.abs(e.y - w.player.y) > NEARBY * (e.enemy === 'raincloud' ? 2 : 1)) return;
+        return this.play(e.enemy === 'bat' ? 'caw' : e.enemy === 'pipe' ? 'buzz' : 'rumble');
       case 'struck':
         return this.play('thunder');
       case 'zoneEntered':

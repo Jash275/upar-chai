@@ -38,12 +38,12 @@ if (!isMainThread) {
 }
 
 function report(results) {
-  const zones = ['gully', 'chawl', 'rooftops', 'construction', 'monsoon', 'patang', 'orbit'];
+  const zones = ['cellar', 'library', 'clockwork', 'belfry', 'storm', 'aurora', 'stars'];
   const at = (list, q) => [...list].sort((a, b) => a - b)[Math.floor((list.length - 1) * q)];
   for (const [skill, runs] of Object.entries(results)) {
     const s = runs.map((r) => r.seconds), m = runs.map((r) => r.metres);
     const past = (x) => `${Math.round((100 * m.filter((v) => v >= x).length) / m.length)}%`;
-    console.log(`\n${skill}: median ${at(s, 0.5).toFixed(0)} s (quarter to three quarters ${at(s, 0.25).toFixed(0)}-${at(s, 0.75).toFixed(0)}), median ${at(m, 0.5)} m, past 800 m ${past(800)}, past 3000 m ${past(3000)}, past 6000 m ${past(6000)}, median biscuits ${at(runs.map((r) => r.biscuits), 0.5)}`);
+    console.log(`\n${skill}: median ${at(s, 0.5).toFixed(0)} s (quarter to three quarters ${at(s, 0.25).toFixed(0)}-${at(s, 0.75).toFixed(0)}), median ${at(m, 0.5)} m, past 800 m ${past(800)}, past 3000 m ${past(3000)}, past 6000 m ${past(6000)}, median fireflies ${at(runs.map((r) => r.fireflies), 0.5)}`);
     table(runs);
   }
   console.log('\nall bots together, final blows:');
