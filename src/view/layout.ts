@@ -6,11 +6,11 @@ export interface Layout {
   /** Visible size in game units. */
   w: number;
   h: number;
-  /** Width of the city scene on each side of the playfield, in units. */
+  /** Width of the tower wall on each side of the playfield, in units. */
   side: number;
 }
 
-/** The playfield always fits. Spare height shows more sky, spare width shows more city. */
+/** The playfield always fits. Spare height shows more of the climb, spare width shows more tower. */
 export function layoutFor(cssW: number, cssH: number): Layout {
   const scale = Math.min(cssW / FIELD_W, cssH / FIELD_H);
   const w = cssW / scale;

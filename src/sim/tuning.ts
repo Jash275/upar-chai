@@ -53,7 +53,7 @@ export const PLATFORM = {
 export const GEN = {
   /** Generate this far above the camera bottom, enough for the tallest phone. */
   ahead: 1700,
-  /** The first gap is taller, to clear the oil and jar on the hearth. */
+  /** The first gap is taller, to clear the fire on the hearth. */
   gapFirst: [140, 170] as const,
   gapEasy: [70, 110] as const,
   gapHard: [130, 184] as const,
@@ -104,7 +104,7 @@ export const PICKUP = {
   hover: 34,
   /** What a rest spot offers. Fireflies only is a real outcome too. */
   weights: { skylantern: 3, shield: 3, triple: 3, firework: 1.6, none: 2 },
-  /** Chance that a rest spot offers a oil, by thirds of flame left. Never certain. */
+  /** Chance that a rest spot offers an oil drop, by thirds of flame left. Never certain. */
   oil: [0, 0.6, 0.35, 0.05],
 };
 export const SKYLANTERN = { time: 4, gravity: 0.42, maxFall: 220, boost: 1000 };

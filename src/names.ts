@@ -55,7 +55,7 @@ export const HOW_TO: { title: string; items: [art: string, name: string, line: s
       ['banner', 'Banner rope', 'It sags, but it holds.'],
       ['cracked', 'Cracked ledge', 'One bounce, then it breaks.'],
       ['cart', 'Rail cart', 'Rolls from side to side. The rail shows how far.'],
-      ['lift', 'Chain lift', 'Goes up and down on its chains.'],
+      ['chainlift', 'Chain lift', 'Goes up and down on its chains.'],
       ['smoke', 'Smoke puff', 'One bounce, then it is gone.'],
       ['bellows', 'Bellows', 'Blow you very high.'],
     ],

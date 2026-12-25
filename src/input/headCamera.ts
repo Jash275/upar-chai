@@ -167,7 +167,7 @@ export class HeadCamera {
       if (eyes) {
         const [a, b] = eyes;
         const [dx, dy] = [(b.x - a.x) * 0.5, (b.y - a.y) * 0.5];
-        for (const [color, line] of [['#1E1A2B', 0.05], [this.steer.shoot ? '#1F7A74' : '#EFA72B', 0.024]] as const) {
+        for (const [color, line] of [['#1B1328', 0.05], [this.steer.shoot ? '#FF7429' : '#FFBE3B', 0.024]] as const) {
           g.strokeStyle = color;
           g.lineWidth = w * line;
           g.lineCap = 'round';

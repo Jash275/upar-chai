@@ -55,7 +55,7 @@ test('play, steer, die, and be back in play within a second', async ({ page, has
   expect(Date.now() - t).toBeLessThan(1000);
 });
 
-test('old bug 4: pause, home, play is not paused', async ({ page }) => {
+test('pause, home, play is not paused', async ({ page }) => {
   await page.click('#play');
   await page.click('#pause');
   await phase(page, 'paused');

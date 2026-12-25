@@ -6,7 +6,7 @@ import { emptySave, finishRun, parseSave, wearLook } from '../src/save/save';
 import { World } from '../src/sim/world';
 
 describe('save', () => {
-  it('old bug 11: progress survives storage, and bad storage never crashes', () => {
+  it('progress survives storage, and bad storage never crashes', () => {
     const full = { ...emptySave(), best: 214, fireflies: 90, owned: ['ember', 'blue'] as const, look: 'blue' as const };
     expect(parseSave(JSON.stringify(full))).toEqual(full);
     for (const bad of [null, '', '{', '[]', '7', '{"version":9,"best":5}', '{"version":1,"best":"x","goals":null}', '{"version":1,"best":-3,"goals":[1,2],"settings":7,"daily":0}']) {

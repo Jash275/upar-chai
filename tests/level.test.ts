@@ -107,7 +107,7 @@ describe('level', () => {
     expect(hurt.pickups).not.toEqual(whole.pickups);
   });
 
-  it('keeps about 98.9 coins per 1000 m, as before the overlap fix', () => {
+  it('keeps about 98.9 coins per 1000 m', () => {
     const coins = seeds.reduce((n, s) => n + build(s, 6000).fireflies.filter((b) => b.y < 60000).length, 0) / seeds.length / 6;
     expect(coins).toBeGreaterThan(98.9 * 0.9);
     expect(coins).toBeLessThan(98.9 * 1.1);
@@ -133,14 +133,14 @@ describe('level', () => {
     }
   });
 
-  it('old bug 8: platforms never overlap', () => {
+  it('platforms never overlap', () => {
     for (const seed of seeds.slice(0, 60)) {
       const all = build(seed, 6000).platforms;
       expect(all.every((a, i) => all.slice(i + 1, i + 12).every((b) => spaced(a, b)))).toBe(true);
     }
   });
 
-  it('old bug 5: platforms use the full width', () => {
+  it('platforms use the full width', () => {
     const tenths = new Array(10).fill(0);
     const all = seeds.slice(0, 60).flatMap((s) => build(s, 1000).platforms);
     for (const p of all) for (let x = p.homeX - p.w / 2; x < p.homeX + p.w / 2; x += 6) tenths[Math.floor((x / FIELD_W) * 10)]++;
@@ -151,7 +151,7 @@ describe('level', () => {
     expect(all.every((p) => p.homeX - p.reach - p.w / 2 >= 0 && p.homeX + p.reach + p.w / 2 <= FIELD_W)).toBe(true);
   });
 
-  it('old bug 3: it never gets easier with height', () => {
+  it('it never gets easier with height', () => {
     // Per 100 m, over many seeds, with full flame.
     const perBand = (pick: (l: Level) => { y: number }[]) =>
       [[1000, 2000], [3000, 4000], [5000, 6000]].map(([lo, hi]) =>

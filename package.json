@@ -1,9 +1,9 @@
 {
-  "name": "upar-chai",
+  "name": "glimb",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Climb from a Mumbai gully to the sky as a glass of cutting chai.",
+  "description": "You are a small flame. Climb the dark tower and light every lantern.",
   "scripts": {
     "dev": "vite",
     "art": "node scripts/build-atlas.mjs",

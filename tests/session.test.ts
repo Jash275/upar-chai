@@ -4,7 +4,7 @@ import { STEP } from '../src/sim/tuning';
 import { FixedStep } from '../src/view/fixedStep';
 import { layoutFor } from '../src/view/layout';
 
-it('old bug 4: pause, menu, play starts a running game', () => {
+it('pause, menu, play starts a running game', () => {
   let seed = 0;
   const s = new Session(() => ++seed);
   s.play();
@@ -18,7 +18,7 @@ it('old bug 4: pause, menu, play starts a running game', () => {
   expect(s.world.time).toBe(0);
 });
 
-it('old bug 11: the same second gives the same steps at any frame rate', () => {
+it('the same second gives the same steps at any frame rate', () => {
   for (const fps of [30, 60, 90, 120, 144]) {
     const clock = new FixedStep();
     let steps = 0;

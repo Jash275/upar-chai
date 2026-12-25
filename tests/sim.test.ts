@@ -58,8 +58,8 @@ describe('determinism', () => {
   });
 });
 
-describe('old bugs', () => {
-  it('1: shooting works at any height', () => {
+describe('rules of the climb', () => {
+  it('shooting works at any height', () => {
     const w = arena({ startMetres: 4000 });
     w.step({ move: 0, shoot: true });
     run(w, 0.4);
@@ -68,7 +68,7 @@ describe('old bugs', () => {
     expect(w.shots.length).toBe(0);
   });
 
-  it('2: the camera only goes up and a fall ends the run quickly', () => {
+  it('the camera only goes up and a fall ends the run quickly', () => {
     const w = new World(5);
     w.platforms.length = 0;
     w.player.vy = 1500;
@@ -85,7 +85,7 @@ describe('old bugs', () => {
     expect(w.time - peakAt).toBeLessThan(1);
   });
 
-  it('7: coming down on any shootable enemy stomps it, touching it from below hurts', () => {
+  it('coming down on any shootable enemy stomps it, touching it from below hurts', () => {
     for (const kind of ['moth', 'toad', 'bat', 'wisp'] as const) {
       const setup = (y: number, vy: number) => {
         const w = arena();
@@ -108,7 +108,7 @@ describe('old bugs', () => {
     }
   });
 
-  it('7: the firework and the shield protect', () => {
+  it('the firework and the shield protect', () => {
     const firework = arena();
     place(firework, 270, 200, 0);
     firework.player.firework = 1;
@@ -125,7 +125,7 @@ describe('old bugs', () => {
     expect(shield.player).toMatchObject({ flame: 3, shield: false });
   });
 
-  it('6: the firework is a short burst that ends near a landing', () => {
+  it('the firework is a short burst that ends near a landing', () => {
     for (let seed = 1; seed <= 200; seed++) {
       const w = new World(seed, { startMetres: 500 + (seed % 10) * 500 });
       const bot = makeBot('strong', seed);
@@ -140,7 +140,7 @@ describe('old bugs', () => {
     }
   });
 
-  it('10: score counts from the first metre', () => {
+  it('score counts from the first metre', () => {
     const w = run(new World(5), 0.5);
     expect(w.height).toBeGreaterThanOrEqual(20);
   });
@@ -237,7 +237,7 @@ describe('rules', () => {
     expect(w.streak).toBe(0);
   });
 
-  it('a oil refills one third, never past full, and is never certain', () => {
+  it('an oil drop refills one third, never past full, and is never certain', () => {
     const w = arena();
     for (const [before, after] of [[1, 2], [3, 3]]) {
       w.player.flame = before;
