@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <!-- Listening page for development. It is not part of the release build. -->
+  <head>
+    <meta charset="utf-8" />
+    <title>Upar Chai sounds</title>
+    <style>body { font: 18px system-ui; margin: 32px; max-width: 760px; } button { font: inherit; margin: 5px; padding: 10px 16px; }</style>
+  </head>
+  <body>
+    <h1>Sounds</h1>
+    <h2>Effects</h2>
+    <div id="effects"></div>
+    <h2>Music by zone</h2>
+    <div id="music"></div>
+    <script type="module">
+      import { EFFECTS } from '/src/audio/effects.ts';
+      import { Music, playStep } from '/src/audio/music.ts';
+      import { ZONES } from '/src/sim/tuning.ts';
+      let ctx, band;
+      const button = (into, label, act) => {
+        const b = document.body.appendChild(document.createElement('button'));
+        b.textContent = label;
+        b.onclick = () => {
+          ctx ??= new AudioContext();
+          band ??= new Music(ctx, ctx.destination);
+          act();
+        };
+        document.getElementById(into).append(b);
+      };
+      for (const name of Object.keys(EFFECTS)) button('effects', name, () => EFFECTS[name]({ ctx, out: ctx.destination, t: ctx.currentTime, k: 1 }));
+      ZONES.forEach((z, i) => button('music', z.id, () => { band.setZone(i); band.start(false); }));
+      button('music', 'stop', () => band.stop());
+
+      // For the automated check: renders one sound offline and measures it.
+      window.measure = async (seconds, draw) => {
+        const off = new OfflineAudioContext(1, 44100 * seconds, 44100);
+        draw(off);
+        const data = (await off.startRendering()).getChannelData(0);
+        let peak = 0, sum = 0, last = 0, bad = 0;
+        data.forEach((v, i) => { if (!Number.isFinite(v)) bad++; const a = Math.abs(v); peak = Math.max(peak, a); sum += v * v; if (a > 0.003) last = i; });
+        return { peak, loudness: Math.sqrt(sum / Math.max(1, last)), seconds: last / 44100, bad };
+      };
+      window.measureAll = async () => {
+        const out = {};
+        for (const [name, play] of Object.entries(EFFECTS)) out[name] = await measure(3, (ctx) => play({ ctx, out: ctx.destination, t: 0.01, k: 1 }));
+        for (const [i, z] of ZONES.entries()) out[`music ${z.id}`] = await measure(8, (ctx) => { for (let s = 0; s < 24; s++) playStep({ ctx, out: ctx.destination, t: 0.01 + s * 0.29, k: 1 }, s, i); });
+        return out;
+      };
+    </script>
+  </body>
+</html>
