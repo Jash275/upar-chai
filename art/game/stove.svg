@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="126">
+  <!-- brass kettle on a kerosene stove -->
+  <path d="M30 54C6 50 4 30 18 24" fill="none" stroke="#1E1A2B" stroke-width="13" stroke-linecap="round"/>
+  <path d="M30 54C6 50 4 30 18 24" fill="none" stroke="#EFA72B" stroke-width="6" stroke-linecap="round"/>
+  <path d="M38 34C40 6 88 6 90 34" fill="none" stroke="#1E1A2B" stroke-width="5"/>
+  <path d="M28 82c-6-30 10-48 36-48s42 18 36 48z" fill="#EFA72B" stroke="#1E1A2B" stroke-width="4.500" stroke-linejoin="round"/>
+  <path d="M40 74c-3-16 2-26 12-31" fill="none" stroke="#F3E4C3" stroke-width="5" stroke-linecap="round"/>
+  <path d="M46 34h36" stroke="#1E1A2B" stroke-width="7" stroke-linecap="round"/><circle cx="64" cy="26" r="5" fill="#1E1A2B"/>
+  <path d="M30 82h68" stroke="#1E1A2B" stroke-width="6" stroke-linecap="round"/>
+  <path d="M40 86v12M88 86v12M64 86v12" stroke="#1E1A2B" stroke-width="4"/>
+  <path d="M34 98h60l8 26H26z" fill="#1F7A74" stroke="#1E1A2B" stroke-width="4.500" stroke-linejoin="round"/>
+  <path d="M44 112h40" stroke="#F3E4C3" stroke-width="4" stroke-dasharray="6 5"/>
+</svg>

@@ -1,4 +1,112 @@
-html, body, #game { height: 100%; margin: 0; overflow: hidden; background: #f3e4c3; touch-action: none; user-select: none; }
-#ui { position: fixed; inset: 0; pointer-events: none; font: 20px sans-serif; padding: 12px; }
-#shoot { position: absolute; right: 16px; bottom: 120px; width: 72px; height: 72px; pointer-events: auto; }
-#message { text-align: center; margin-top: 30vh; }
+:root {
+  --paper: #f3e4c3;
+  --ink: #1e1a2b;
+  --danger: #d8412f;
+  --warm: #efa72b;
+  --cool: #1f7a74;
+  /* Same maths as layoutFor(): how big one game unit is on screen. */
+  --unit: min(100vw / 540, 100vh / 960);
+  --field: calc(540 * var(--unit));
+  --side: calc((100vw - var(--field)) / 2);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: var(--paper); color: var(--ink); font: 500 17px/1.35 Mukta, sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+#game { position: fixed; inset: 0; touch-action: none; }
+h2, .big, .score, #height, #count, .label header b, dd { font-family: 'Yatra One', serif; font-weight: 400; }
+h2, p, ul, dl, dd { margin: 0; padding: 0; }
+svg { fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Painted buttons: the colour sits 3px off its outline, like a cheap print. */
+button { font: inherit; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.paint { position: relative; border: 0; background: none; padding: 12px 25px; font-weight: 700; isolation: isolate; }
+.paint::before, .paint::after { content: ''; position: absolute; inset: 0; border-radius: 4px; z-index: -1; }
+.paint::before { background: var(--fill, var(--paper)); translate: 4px 4px; transition: translate 90ms; }
+.paint::after { border: 3px solid var(--ink); }
+.paint:hover::before { translate: 2px 2px; }
+.paint:active::before { translate: 0 0; }
+.big { --fill: var(--warm); font-size: 32px; line-height: 1.15; padding: 15px 34px 10px; }
+.square { width: 44px; height: 44px; padding: 9px; --fill: var(--warm); }
+.square::before { translate: 3px 3px; }
+.text { border: 0; background: none; padding: 10px 16px; text-decoration: underline; text-underline-offset: 4px; }
+:focus-visible { outline: 3px solid var(--cool); outline-offset: 5px; }
+
+/* Title */
+#play { padding: 0.45em 0.85em 0.3em; font-size: clamp(20px, calc(42 * var(--unit)), 34px); position: fixed; left: 0; top: 0; --fill: var(--paper); white-space: nowrap; visibility: hidden; }
+[data-phase='title'] #play { visibility: visible; }
+
+/* In play */
+#hud { position: fixed; top: 0; bottom: 0; left: 50%; width: var(--field); translate: -50%; pointer-events: none; opacity: 0; transition: opacity 250ms; }
+[data-phase='playing'] #hud, [data-phase='paused'] #hud { opacity: 1; }
+#hud button { visibility: hidden; pointer-events: auto; }
+[data-phase='playing'] #hud button { visibility: visible; }
+/* A painted strip, so the numbers never fight with what is behind them. */
+#strip { display: flex; align-items: center; gap: 18px; height: calc(62px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 14px 0 18px; background: var(--paper); border-bottom: 4px solid var(--ink); box-shadow: 0 4px var(--warm); }
+#height { flex: 1; font-size: 44px; line-height: 1; padding-top: 8px; }
+#height small { font-size: 24px; margin-left: 4px; }
+#count { display: flex; align-items: center; gap: 7px; font-size: 26px; line-height: 1; padding-top: 6px; }
+#count img { width: 30px; margin-top: -6px; }
+#pause svg { display: block; width: 100%; }
+#shoot { position: absolute; right: calc(20px + env(safe-area-inset-right)); bottom: calc(132px + env(safe-area-inset-bottom)); width: 78px; height: 78px; border-radius: 50%; border: 4px solid var(--ink); background: color-mix(in srgb, var(--paper) 55%, transparent); touch-action: none; display: none; }
+#shoot svg { display: block; height: 42px; margin: auto; fill: var(--warm); stroke: var(--ink); stroke-width: 2.6; }
+#shoot:active { background: var(--warm); }
+@media (pointer: coarse) { #shoot { display: block; } }
+
+/* Boards beside the playfield, only where the city shows */
+.board { background: var(--paper); border: 3px solid var(--ink); border-radius: 3px; padding: 16px 20px 14px; box-shadow: inset 0 0 0 5px var(--paper), inset 0 0 0 6.500px var(--ink); }
+.board h2 { font-size: 24px; line-height: 1.3; margin-bottom: 6px; }
+aside { position: fixed; bottom: 7vh; width: min(calc(var(--side) - 56px), 300px); display: none; }
+#controls { right: calc(50% + var(--field) / 2 + 28px); }
+#goals { left: calc(50% + var(--field) / 2 + 28px); }
+@media (min-aspect-ratio: 13/10) and (min-width: 1100px) { aside { display: block; } }
+[data-phase='title'] aside { display: none; }
+aside p { margin: 7px 0; }
+kbd { display: inline-grid; place-items: center; min-width: 30px; height: 30px; margin-right: 5px; padding: 0 7px; border: 2px solid var(--ink); border-radius: 4px; font: 700 15px/1 Mukta, sans-serif; vertical-align: middle; }
+kbd svg { width: 15px; }
+#best-title:empty { display: none; }
+
+.goals { list-style: none; width: 100%; }
+.goals li { position: relative; display: flex; justify-content: space-between; gap: 12px; padding: 5px 0 9px; font-size: 16px; }
+.goals i { position: absolute; left: 0; right: 0; bottom: 2px; height: 4px; background: linear-gradient(var(--cool) 0 0) 0 / calc(var(--part) * 100%) 100% no-repeat, color-mix(in srgb, var(--ink) 18%, transparent); }
+.goals .done span { text-decoration: line-through; text-decoration-thickness: 2px; }
+
+/* Full-screen states */
+.veil { position: fixed; inset: 0; display: grid; place-items: safe center; padding: 16px; background: color-mix(in srgb, var(--paper) 66%, transparent); overflow: auto; }
+.menu { display: grid; gap: 16px; padding: 24px 34px 30px; text-align: center; }
+
+/* The run-over card is a matchbox label. It always uses the Gully inks, like a printed thing would. */
+.label { --paper: #f3e4c3; --ink: #1e1a2b; --danger: #d8412f; --warm: #efa72b; --cool: #1f7a74; color: var(--ink); width: min(100%, 372px); background: var(--paper); border: 5px solid var(--ink); border-radius: 6px; padding: 7px; display: grid; justify-items: center; animation: slap 220ms cubic-bezier(0.2, 1.400, 0.5, 1); }
+@keyframes slap { from { transform: rotate(-5deg) scale(1.25); opacity: 0; } }
+.label header { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--danger); color: var(--paper); border: 3px solid var(--ink); padding: 8px 10px 5px; font-size: 14px; font-weight: 700; }
+.label header b { font-size: 22px; line-height: 1.1; text-align: center; }
+.scene { position: relative; width: 100%; height: 218px; border: 3px solid var(--ink); border-top: 0; overflow: hidden; background: repeating-conic-gradient(from 0deg at 50% 62%, var(--warm) 0 8deg, var(--paper) 8deg 16deg); }
+.scene #card-art { position: absolute; left: 50%; bottom: 2px; width: 216px; translate: -52%; }
+.scene #card-culprit { position: absolute; right: 20px; top: 74px; width: 62px; rotate: 12deg; }
+.score { position: absolute; inset: 6px 0 auto; text-align: center; font-size: 74px; line-height: 1; -webkit-text-stroke: 12px var(--paper); paint-order: stroke fill; }
+.score small { font-size: 32px; margin-left: 5px; }
+.label dl { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); border: 3px solid var(--ink); border-top: 0; text-align: center; }
+.label dl div { padding: 6px 4px 4px; }
+.label dl div + div { border-left: 3px solid var(--ink); }
+dt { font-size: 14px; line-height: 1.2; }
+dd { font-size: 20px; line-height: 1.25; }
+.label .goals { padding: 8px 8px 2px; }
+.label .big { margin: 10px 0 4px; font-size: 34px; padding: 15px 56px 9px; }
+
+/* Phones held sideways: use the empty sides, and lay the card out in two columns. */
+@media (max-height: 560px) and (min-width: 600px) {
+  #hud { width: 100vw; }
+  #strip { background: none; border: 0; box-shadow: none; }
+  #height, #count { -webkit-text-stroke: 7px var(--paper); paint-order: stroke fill; }
+  #shoot { bottom: calc(40px + env(safe-area-inset-bottom)); right: calc(40px + env(safe-area-inset-right)); }
+  .label { width: min(100%, 740px); grid-template-columns: 1fr 1fr; column-gap: 10px; }
+  .label header { grid-column: 1 / -1; padding: 4px 10px 1px; }
+  .scene { grid-row: 2 / 6; height: 100%; min-height: 218px; }
+  .label dl { border-top: 0; }
+  .label .big { font-size: 26px; padding: 11px 44px 6px; margin-top: 4px; }
+  .label .text { padding: 5px 16px 0; }
+  .label .goals li { padding: 2px 0 7px; }
+}
+
+#broken { display: none; position: fixed; inset: 0; place-content: center; padding: 24px; text-align: center; }
+[data-phase='broken'] #broken { display: grid; }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }

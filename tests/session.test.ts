@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { Session } from '../src/session';
+import { emptySave, parseSave } from '../src/save/save';
 import { STEP } from '../src/sim/tuning';
 import { FixedStep } from '../src/view/fixedStep';
 import { layoutFor } from '../src/view/layout';
@@ -40,4 +41,11 @@ it('keeps the playfield whole on phones and desktops', () => {
   const desktop = layoutFor(1440, 900);
   expect(desktop.h).toBeCloseTo(960);
   expect(desktop.side).toBeGreaterThan(400);
+});
+
+it('old bug 11: progress survives storage, and bad storage never crashes', () => {
+  expect(parseSave(JSON.stringify({ ...emptySave(), best: 214 })).best).toBe(214);
+  for (const bad of [null, '', '{', '[]', '{"version":9,"best":5}', '{"version":1,"best":"x","goals":null}', '{"version":1,"best":-3}']) {
+    expect(parseSave(bad)).toEqual(emptySave());
+  }
 });

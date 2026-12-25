@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="220" height="1440">
+  <defs><g id="q"><path d="M0 0h42v30H0zM64 0h42v30H64zM128 0h42v30h-42z" fill="#F3E4C3"/></g></defs>
+  <path d="M24 70a34 34 0 0 0 58 34z" fill="#E8D8B5"/><path d="M54 88l18-22M58 108l6 52M44 160h38" stroke="#E8D8B5" stroke-width="6" fill="none"/>
+  <path d="M112 84a26 26 0 0 0 44 26z" fill="#E8D8B5"/><path d="M134 98l14-17M138 112l4 48" stroke="#E8D8B5" stroke-width="5" fill="none"/>
+  <path d="M170 100h44v62h-44z" fill="#E8D8B5"/><path d="M164 92h56v10h-56z" fill="#E8D8B5"/>
+  <path d="M0 158h220v14H0z" fill="#E8D8B5"/><path d="M10 172h200v1268H10z" fill="#E8D8B5"/>
+  <use xlink:href="#q" x="25" y="204"/><use xlink:href="#q" x="25" y="270"/><use xlink:href="#q" x="25" y="336"/><use xlink:href="#q" x="25" y="402"/><use xlink:href="#q" x="25" y="468"/><use xlink:href="#q" x="25" y="534"/><use xlink:href="#q" x="25" y="600"/><use xlink:href="#q" x="25" y="666"/><use xlink:href="#q" x="25" y="732"/><use xlink:href="#q" x="25" y="798"/><use xlink:href="#q" x="25" y="864"/><use xlink:href="#q" x="25" y="930"/><use xlink:href="#q" x="25" y="996"/><use xlink:href="#q" x="25" y="1062"/><use xlink:href="#q" x="25" y="1128"/><use xlink:href="#q" x="25" y="1194"/><use xlink:href="#q" x="25" y="1260"/><use xlink:href="#q" x="25" y="1326"/><use xlink:href="#q" x="25" y="1392"/>
+</svg>

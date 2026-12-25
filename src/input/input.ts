@@ -53,6 +53,12 @@ export class Input {
     return { move, shoot };
   }
 
+  /** The press that started a run should not also fire a shot. */
+  ignoreShot(): void {
+    this.keys.delete('Space');
+    this.shootHeld = this.shootTapped = false;
+  }
+
   clear(): void {
     this.keys.clear();
     this.touches.clear();

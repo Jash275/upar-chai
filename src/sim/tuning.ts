@@ -48,6 +48,8 @@ export const PLATFORM = {
 export const GEN = {
   /** Generate this far above the camera bottom, enough for the tallest phone. */
   ahead: 1700,
+  /** The first gap is taller, to clear the kettle and jar on the counter. */
+  gapFirst: [140, 170] as const,
   gapEasy: [70, 110] as const,
   gapHard: [130, 184] as const,
   /** Height in m where gaps and widths reach their hard values. */

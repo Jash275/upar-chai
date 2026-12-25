@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="480" height="720">
+  <defs>
+    <g id="w"><path d="M-8-8h76v9H-8z" fill="#F3E4C3"/><rect width="60" height="92" fill="#F3E4C3"/><path d="M6 8h21v76H6zM33 8h21v76H33z" fill="#DAC69F"/><path d="M6 20h21M6 32h21M6 44h21M6 56h21M6 68h21M33 20h21M33 32h21M33 44h21M33 56h21M33 68h21" stroke="#F3E4C3" stroke-width="3"/></g>
+    <g id="s"><rect width="150" height="118" fill="#F3E4C3"/><path d="M10 22h130M10 34h130M10 46h130M10 58h130M10 70h130M10 82h130M10 94h130M10 106h130" stroke="#DAC69F" stroke-width="5"/><path d="M-8-4h166v16H-8z" fill="#F3E4C3"/><path d="M66 100h18v8H66z" fill="#DAC69F"/></g>
+  </defs>
+  <path d="M0 0h480v720H0z" fill="#DAC69F"/>
+  <path d="M0 214h480v8H0zM0 228h480v4H0zM0 454h480v8H0zM0 468h480v4H0zM0 706h480v8H0z" fill="#E8D8B5"/>
+  <use xlink:href="#w" x="44" y="72"/><use xlink:href="#w" x="150" y="72"/><use xlink:href="#w" x="376" y="72"/>
+  <path d="M256 62h80v112h-80z" fill="#E8D8B5"/><path d="M264 70h64v104h-64z" fill="#DAC69F"/><path d="M264 110h64M296 70v104" stroke="#E8D8B5" stroke-width="4"/>
+  <use xlink:href="#s" x="44" y="318"/>
+  <path d="M36 300l12-30h142l12 30z" fill="#E8D8B5"/><path d="M60 300l6-30M88 300l4-30M118 300v-30M146 300l-4-30M174 300l-6-30" stroke="#DAC69F" stroke-width="6"/>
+  <use xlink:href="#w" x="252" y="318"/><use xlink:href="#w" x="376" y="318"/>
+  <path d="M240 414h200v7H240zM240 444h200v8H240z" fill="#F3E4C3"/><path d="M250 420v26M268 420v26M286 420v26M304 420v26M322 420v26M340 420v26M358 420v26M376 420v26M394 420v26M412 420v26M430 420v26" stroke="#F3E4C3" stroke-width="4"/>
+  <use xlink:href="#w" x="44" y="556"/><use xlink:href="#w" x="150" y="556"/>
+  <use xlink:href="#s" x="272" y="560"/>
+  <path d="M232 0v720" stroke="#E8D8B5" stroke-width="8"/><path d="M225 120h14v8h-14zM225 380h14v8h-14zM225 620h14v8h-14z" fill="#F3E4C3"/>
+</svg>

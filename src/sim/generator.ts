@@ -61,10 +61,9 @@ export class Generator {
     const zone = ZONES[zoneIndexAt(metres)];
     const r = this.level;
 
-    const gap = Math.min(
-      between(r, lerp(GEN.gapEasy[0], GEN.gapHard[0], hard), lerp(GEN.gapEasy[1], GEN.gapHard[1], hard)),
-      peakHeight() * GEN.peakShare,
-    );
+    const first = from.kind === 'counter';
+    const [lo, hi] = first ? GEN.gapFirst : [0, 1].map((i) => lerp(GEN.gapEasy[i], GEN.gapHard[i], hard));
+    const gap = Math.min(between(r, lo, hi), peakHeight() * GEN.peakShare);
     const y = from.y + gap;
     const w = Math.round(lerp(PLATFORM.widthEasy, PLATFORM.widthHard, hard) * between(r, 0.92, 1.08));
 
@@ -79,7 +78,7 @@ export class Generator {
     this.recent = this.recent.filter((p) => p.y > y - 400);
     this.add(next);
 
-    if (r() < lerp(GEN.extraEasy, GEN.extraHard, hard)) this.addExtra(from.y + gap * between(r, 0.2, 0.9), w);
+    if (r() < lerp(GEN.extraEasy, GEN.extraHard, hard) && !first) this.addExtra(from.y + gap * between(r, 0.2, 0.9), w);
     this.addMakkhi(from, next, metres, hard);
     this.addBiscuits(from, next);
     this.last = next;
@@ -122,11 +121,14 @@ export class Generator {
     this.out.enemies.push({ id: this.nextId++, kind: 'makkhi', x, y, prevX: x, prevY: y, homeX: x, homeY: y, phase });
   }
 
-  /** Three biscuits along the way to the next platform: a guiding line. */
+  /** Up to three biscuits along the way to the next platform: a guiding line. */
   private addBiscuits(from: Platform, to: Platform): void {
     if (this.treats() >= GEN.biscuitChance || from.kind === 'counter') return;
     const dx = wrapDelta(from.homeX, to.homeX);
-    for (const t of [0.25, 0.5, 0.75]) {
+    // Fewer when the platforms are close, so biscuits never sit on each other.
+    const n = clamp(Math.floor((Math.abs(dx) + to.y - from.y) / 60), 1, 3);
+    for (let i = 1; i <= n; i++) {
+      const t = i / (n + 1);
       this.out.biscuits.push({
         id: this.nextId++,
         x: wrapX(from.homeX + dx * t),

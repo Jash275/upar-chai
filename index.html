@@ -1,14 +1,66 @@
 <!doctype html>
-<html lang="en">
+<html lang="hi-Latn">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <title>Upar Chai</title>
-    <link rel="stylesheet" href="/src/ui/style.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F3E4C3" />
+    <title>UPAR CHAI</title>
   </head>
-  <body>
+  <body data-phase="loading">
     <div id="game"></div>
-    <div id="ui"><b id="score"></b><button id="shoot">Shoot</button><p id="message"></p></div>
+
+    <button id="play" class="paint big">Chalo upar</button>
+
+    <div id="hud">
+      <div id="strip">
+        <p id="height"><span id="metres">0</span><small>m</small></p>
+        <p id="count"><img src="/art/game/biscuit.svg" alt="Biscuits" /><span id="biscuits">0</span></p>
+        <button id="pause" class="paint square" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></svg></button>
+      </div>
+      <button id="shoot" aria-label="Shoot"><svg viewBox="0 0 20 28"><path d="M10 2.500c3 6 7 9 7 14.500a7 7 0 0 1-14 0C3 11.500 7 8.500 10 2.500z" /></svg></button>
+    </div>
+
+    <aside id="controls" class="board">
+      <h2>Kaise khele</h2>
+      <p><kbd><svg viewBox="0 0 24 24"><path d="M20 12H5M11 5l-7 7 7 7" /></svg></kbd><kbd><svg viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7" /></svg></kbd> ya <kbd>A</kbd><kbd>D</kbd> chalo</p>
+      <p><kbd class="wide">Space</kbd> chai ki boond maro</p>
+      <p><kbd>P</kbd> ruko</p>
+      <p id="best-title"></p>
+    </aside>
+    <aside id="goals" class="board">
+      <h2>Aaj ke kaam</h2>
+      <ul id="goals-side" class="goals"></ul>
+    </aside>
+
+    <section id="paused" class="veil" hidden aria-label="Paused">
+      <div class="board menu">
+        <h2>Ruko</h2>
+        <button id="resume" class="paint big">Aage chalo</button>
+        <button id="restart" class="paint">Phir se</button>
+        <button id="leave" class="paint">Ghar</button>
+      </div>
+    </section>
+
+    <section id="over" class="veil" hidden aria-label="Run over">
+      <div class="label">
+        <header><span>Cutting</span><b id="card-cause"></b><span>Special</span></header>
+        <div class="scene">
+          <img id="card-art" alt="" />
+          <img id="card-culprit" alt="" hidden />
+          <p class="score"><span id="card-height"></span><small>m</small></p>
+        </div>
+        <dl>
+          <div><dt id="card-best-name">Best</dt><dd id="card-best"></dd></div>
+          <div><dt>Zone</dt><dd id="card-zone"></dd></div>
+          <div><dt>Biscuit</dt><dd id="card-biscuits"></dd></div>
+        </dl>
+        <ul id="card-goals" class="goals"></ul>
+        <button id="again" class="paint big">Phir se</button>
+        <button id="home" class="text">Ghar jao</button>
+      </div>
+    </section>
+
+    <p id="broken">Is browser mein WebGL nahi chal raha. Doosre browser mein try karo.</p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

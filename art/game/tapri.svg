@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="280">
+  <!-- front of the counter -->
+  <rect x="41" y="28" width="545" height="250" fill="#1F7A74"/>
+  <rect x="37.500" y="24" width="545" height="250" fill="none" stroke="#1E1A2B" stroke-width="5"/>
+  <g fill="#F3E4C3"><rect x="68" y="52" width="112" height="196"/><rect x="444" y="52" width="112" height="196"/></g>
+  <rect x="202" y="52" width="224" height="196" fill="#EFA72B"/>
+  <g fill="none" stroke="#1E1A2B" stroke-width="4"><rect x="64" y="48" width="112" height="196"/><rect x="198" y="48" width="224" height="196"/><rect x="440" y="48" width="112" height="196"/></g>
+  <g fill="none" stroke="#1F7A74" stroke-width="5"><path d="M120 92l34 54-34 54-34-54z"/><path d="M120 116l18 30-18 30-18-30z"/></g>
+  <path d="M496 92l34 54-34 54-34-54z" fill="none" stroke="#1F7A74" stroke-width="5"/><path d="M496 116l18 30-18 30-18-30z" fill="none" stroke="#1F7A74" stroke-width="5"/>
+  <!-- plank -->
+  <rect x="16" y="6" width="588" height="26" rx="3" fill="#EFA72B" stroke="#1E1A2B" stroke-width="5"/>
+  <path d="M30 14h210M262 14h330M40 23h90M160 23h260M452 23h110" stroke="#1E1A2B" stroke-width="2" stroke-opacity=".55"/>
+</svg>
