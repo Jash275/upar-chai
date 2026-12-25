@@ -5,6 +5,8 @@ light back to the sky. The flame is also your health: every hit makes it smaller
 
 A browser game for phone and desktop, built with Phaser 4 and TypeScript.
 
+**[Play it now: glimb-game.vercel.app](https://glimb-game.vercel.app)**
+
 ![Climbing through The Clockwork](docs/play.gif)
 
 ![The title and the zones of the tower](docs/zones.png)
