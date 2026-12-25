@@ -56,7 +56,8 @@ export class Screens {
 
   private fillBoards(): void {
     el('goals-side').innerHTML = goalRows(this.save.goals);
-    el('best-title').textContent = this.save.best ? `Best ${this.save.best} m` : '';
+    const best = this.save[this.save.settings.control === 'head' ? 'headBest' : 'best'];
+    el('best-title').textContent = best ? `Best ${best} m` : '';
   }
 
   private showCard(world: World, end: RunEnd): void {

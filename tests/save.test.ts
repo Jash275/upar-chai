@@ -29,9 +29,9 @@ describe('save', () => {
     expect(finishRun(save, w).record).toBe(true);
     w.topY = 2000;
     expect(finishRun(save, w, { head: true, day: '2026-01-01' })).toMatchObject({ record: true, best: 200 });
-    expect(save).toMatchObject({ best: 500, headBest: 200, daily: { day: '2026-01-01', best: 200 } });
+    expect(save).toMatchObject({ best: 500, headBest: 200, daily: { day: '2026-01-01', best: 0, headBest: 200 } });
     finishRun(save, w, { day: '2026-01-02' });
-    expect(save.daily).toEqual({ day: '2026-01-02', best: 200 });
+    expect(save.daily).toEqual({ day: '2026-01-02', best: 200, headBest: 0 });
   });
 
   it('sells a glass once, and only for enough biscuits', () => {

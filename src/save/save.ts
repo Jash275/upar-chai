@@ -25,14 +25,14 @@ export interface Save {
   glass: GlassId;
   owned: GlassId[];
   goals: Progress[];
-  daily: { day: string; best: number };
+  daily: { day: string; best: number; headBest: number };
   settings: Settings;
 }
 
 const prefersCalm = (): boolean => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const emptySave = (): Save => ({
-  version: 1, best: 0, headBest: 0, biscuits: 0, glass: 'cutting', owned: ['cutting'], goals: firstGoals(), daily: { day: '', best: 0 },
+  version: 1, best: 0, headBest: 0, biscuits: 0, glass: 'cutting', owned: ['cutting'], goals: firstGoals(), daily: { day: '', best: 0, headBest: 0 },
   settings: { music: 0.7, effects: 0.9, muted: false, calm: prefersCalm(), shake: true, leftHanded: false, control: 'touch' },
 });
 
@@ -51,14 +51,15 @@ export function parseSave(text: string | null): Save {
     if (Array.isArray(raw.owned)) save.owned = [...new Set<GlassId>(['cutting', ...raw.owned.filter(isGlass)])];
     if (save.owned.includes(raw.glass)) save.glass = raw.glass;
     if (Array.isArray(raw.goals) && raw.goals.length === 3) save.goals = raw.goals.map((g: Partial<Progress> | null) => ({ index: count(g?.index, 1e5), n: count(g?.n) }));
-    if (typeof raw.daily?.day === 'string') save.daily = { day: raw.daily.day, best: count(raw.daily.best) };
+    if (typeof raw.daily?.day === 'string') save.daily = { day: raw.daily.day, best: count(raw.daily.best), headBest: count(raw.daily.headBest) };
     const { settings } = save;
     for (const k of ['music', 'effects'] as const) {
       const v = raw.settings?.[k];
       if (typeof v === 'number' && v >= 0 && v <= 1) settings[k] = v;
     }
     for (const k of ['muted', 'calm', 'shake', 'leftHanded'] as const) if (typeof raw.settings?.[k] === 'boolean') settings[k] = raw.settings[k];
-    if (['touch', 'tilt', 'head'].includes(raw.settings?.control)) settings.control = raw.settings.control;
+    // Head control is picked anew each visit: a camera should never open by itself.
+    if (raw.settings?.control === 'tilt') settings.control = 'tilt';
   } catch {
     // Corrupted: keep what was read so far.
   }
@@ -95,7 +96,10 @@ export function finishRun(save: Save, world: World, { head = false, day = '' } =
   const key = head ? 'headBest' : 'best';
   const record = world.height > save[key];
   save[key] = Math.max(save[key], world.height);
-  if (day) save.daily = { day, best: Math.max(world.height, save.daily.day === day ? save.daily.best : 0) };
+  if (day) {
+    if (save.daily.day !== day) save.daily = { day, best: 0, headBest: 0 };
+    save.daily[key] = Math.max(save.daily[key], world.height);
+  }
   countHeight(save.goals, world.height);
   const goals = save.goals.map((g) => ({ ...g }));
   const reward = collect(save.goals);

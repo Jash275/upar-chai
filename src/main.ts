@@ -6,6 +6,7 @@ import './ui/style.css';
 import Phaser from 'phaser';
 import { Audio } from './audio/audio';
 import { makeBot } from './bots/bot';
+import { HeadCamera } from './input/headCamera';
 import { Input } from './input/input';
 import { Tilt } from './input/tilt';
 import { challengeLink, dailySeed, dayInIndia, readChallenge, type Mode } from './modes';
@@ -14,6 +15,7 @@ import { countEvent } from './save/goals';
 import { finishRun, loadSave, storeSave, type Settings } from './save/save';
 import { Session } from './session';
 import { ZONES } from './sim/tuning';
+import { HEAD_PROBLEM, openHeadPanel } from './ui/headPanel';
 import { Panels } from './ui/panels';
 import { Screens, type RunEnd } from './ui/screens';
 import { copyLink, drawCard, sendCard, type ShareData } from './ui/share';
@@ -30,6 +32,8 @@ const screens = new Screens(save);
 const audio = new Audio(() => save.settings);
 const input = new Input(surface, el('shoot'));
 const tilt = new Tilt();
+const head = new HeadCamera(['head-preview', 'head-small'].map((id) => el(id) as HTMLCanvasElement));
+const byHead = () => save.settings.control === 'head';
 
 // ?from, ?bot and ?glass are tools for screenshots and tests. The release build ignores them.
 const dev = new URLSearchParams(import.meta.env.DEV ? location.search : '');
@@ -48,20 +52,21 @@ const session = new Session(newSeed, () => ({
   lessons: mode === 'endless' && !dev.has('from') && !dev.has('bot') && save.best < LESSONS_UNTIL,
 }));
 
-input.extra = () => (save.settings.control === 'tilt' ? { move: tilt.move, shoot: false } : null);
+input.extra = () => (byHead() ? head.steer : save.settings.control === 'tilt' ? { move: tilt.move, shoot: false } : null);
 if (import.meta.env.DEV && dev.has('bot')) {
   const bot = makeBot('strong', 1);
   input.read = () => bot(session.world);
 }
 
 function markers(): Marker[] {
-  const best = mode === 'daily' ? (save.daily.day === day ? save.daily.best : 0) : save.best;
+  const key = byHead() ? 'headBest' : 'best';
+  const best = mode === 'daily' ? (save.daily.day === day ? save.daily[key] : 0) : save[key];
   const list = best > 0 ? [{ metres: best, label: mode === 'daily' ? 'Aaj ka best' : 'Best' }] : [];
   return mode === 'challenge' ? [...list, { metres: challenge!.beat, label: 'Dost' }] : list;
 }
 
 function news(metres: number): string {
-  if (mode === 'daily') return `Aaj ki Chai, aaj ka best ${save.daily.best} m`;
+  if (mode === 'daily') return `Aaj ki Chai, aaj ka best ${save.daily[byHead() ? 'headBest' : 'best']} m`;
   if (mode !== 'challenge') return '';
   const { beat } = challenge!;
   return metres > beat ? `Dost ko haraya! Uska score ${beat} m tha` : `Dost ka score ${beat} m. ${beat - metres + 1} m aur chahiye`;
@@ -76,7 +81,7 @@ const scene = new GameScene(session, input, {
     audio.react(e, world);
     if (e.type !== 'runOver') return;
     session.phase = 'over';
-    const result = finishRun(save, world, { day: mode === 'daily' ? day : '' });
+    const result = finishRun(save, world, { head: byHead(), day: mode === 'daily' ? day : '' });
     end = { ...result, news: news(world.height) };
     storeSave(save); // once per run, never per frame
   },
@@ -94,8 +99,9 @@ let shownPhase = '';
 
 function fillTitle(): void {
   const today = dayInIndia(Date.now());
-  el('daily-best').textContent = save.daily.day === today ? `aaj ${save.daily.best} m` : '';
-  el('title-note').textContent = mode === 'challenge' ? `Dost ka score ${challenge!.beat} m` : save.best ? `Best ${save.best} m` : '';
+  const key = byHead() ? 'headBest' : 'best';
+  el('daily-best').textContent = save.daily.day === today && save.daily[key] ? `aaj ${save.daily[key]} m` : '';
+  el('title-note').textContent = mode === 'challenge' ? `Dost ka score ${challenge!.beat} m` : save[key] ? `Best ${save[key]} m` : '';
 }
 
 const play = () => {
@@ -131,17 +137,25 @@ const applySettings = (changed?: keyof Settings) => {
   if (changed) storeSave(save);
 };
 const panels = new Panels(save, {
-  onSettings: applySettings,
+  onSettings(changed) {
+    applySettings(changed);
+    if (changed === 'control') fillTitle();
+  },
   onSave: () => storeSave(save),
   onTick: () => audio.tick(),
   onCalibrate: () => {
-    tilt.calibrate();
-    toast('Ho gaya');
+    if (byHead()) head.steer.calibrate();
+    else tilt.calibrate();
+    toast(byHead() ? 'Do second seedha dekho' : 'Ho gaya');
   },
   async onControl(control) {
-    if (control !== 'tilt') {
-      tilt.stop();
-      return true;
+    if (control !== 'tilt') tilt.stop();
+    if (control !== 'head') leaveHead();
+    if (control === 'touch') return true;
+    if (control === 'head') {
+      const works = await openHeadPanel(head);
+      el('head-small').hidden = !works;
+      return works;
     }
     const allowed = await tilt.start();
     if (!allowed) toast('Phone ne tilt ki permission nahi di');
@@ -150,6 +164,26 @@ const panels = new Panels(save, {
 });
 applySettings();
 el('tilt-choice').hidden = !Tilt.supported;
+el('head-choice').hidden = !HeadCamera.supported;
+
+function leaveHead(): void {
+  head.stop();
+  el('head-small').hidden = true;
+}
+head.onLost = () => {
+  if (!byHead() || session.phase !== 'playing') return;
+  session.pause();
+  toast('Chehra nahi dikh raha, isliye ruk gaye');
+};
+head.onProblem = (why) => {
+  leaveHead();
+  if (!byHead()) return;
+  session.pause();
+  save.settings.control = 'touch';
+  panels.syncSettings();
+  toast(`${HEAD_PROBLEM[why]} Ab keys ya touch se khelo.`);
+};
+window.addEventListener('pagehide', leaveHead);
 // iPhones want the permission from a tap in every visit.
 if (save.settings.control === 'tilt') el('play').addEventListener('click', () => void tilt.start(), { once: true });
 
@@ -198,6 +232,7 @@ window.addEventListener('blur', () => session.pause());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) session.pause();
   audio.setHidden(document.hidden);
+  void head.setHidden(document.hidden);
 });
 
 /** Canvas pixels follow the screen's density, up to 2x. */
@@ -221,7 +256,7 @@ async function boot(): Promise<void> {
     game.scale.setZoom(1 / density());
     game.scale.resize(window.innerWidth * density(), window.innerHeight * density());
   });
-  if (import.meta.env.DEV) Object.assign(window, { session, game, audio });
+  if (import.meta.env.DEV) Object.assign(window, { session, game, audio, head });
 }
 
 boot().catch((error: unknown) => {
