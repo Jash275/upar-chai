@@ -1,0 +1,4 @@
+html, body, #game { height: 100%; margin: 0; overflow: hidden; background: #f3e4c3; touch-action: none; user-select: none; }
+#ui { position: fixed; inset: 0; pointer-events: none; font: 20px sans-serif; padding: 12px; }
+#shoot { position: absolute; right: 16px; bottom: 120px; width: 72px; height: 72px; pointer-events: auto; }
+#message { text-align: center; margin-top: 30vh; }

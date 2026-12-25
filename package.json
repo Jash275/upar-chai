@@ -1,0 +1,32 @@
+{
+  "name": "upar-chai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Climb from a Mumbai gully to the sky as a glass of cutting chai.",
+  "scripts": {
+    "dev": "vite",
+    "art": "node scripts/build-atlas.mjs",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/mukta": "5.3.1",
+    "@fontsource/yatra-one": "5.3.1",
+    "phaser": "4.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "sharp": "0.35.6",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
