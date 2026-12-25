@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { leanToMove } from '../src/input/tilt';
-import { challengeLink, dailySeed, dayInIndia, readChallenge } from '../src/modes';
+import { challengeLink, dailySeed, dayInIndia, readChallenge, untilNextDay } from '../src/modes';
 import { collect, countEvent, firstGoals, goalAt } from '../src/save/goals';
 import { emptySave, finishRun, parseSave, wearGlass } from '../src/save/save';
 import { World } from '../src/sim/world';
@@ -67,6 +67,8 @@ describe('modes', () => {
     expect(dayInIndia(Date.UTC(2026, 11, 24, 18, 29))).toBe('2026-12-24');
     expect(dayInIndia(Date.UTC(2026, 11, 24, 18, 30))).toBe('2026-12-25');
     expect(dailySeed('2026-12-25')).toBe(20261225);
+    expect(untilNextDay(Date.UTC(2026, 11, 24, 18, 29))).toBe(60_000);
+    expect(untilNextDay(Date.UTC(2026, 11, 24, 18, 30))).toBe(24 * 3600_000);
   });
 
   it('accepts only clean challenge links, and clamps them', () => {

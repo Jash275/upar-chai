@@ -125,12 +125,45 @@ test('a challenge link gives the same tower and shows the score to beat', async 
 
 test('the daily run uses the day as its seed', async ({ page }) => {
   await page.click('#daily');
+  await expect(page.locator('#daily-panel')).toBeVisible();
+  await page.waitForTimeout(300);
+  expect((await state(page)).phase).toBe('title'); // it only explains
+  await page.click('#daily-start');
   await phase(page, 'playing');
+  await expect(page.locator('#mode-tag')).toBeVisible();
   const day = await page.evaluate(() => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10).replaceAll('-', ''));
   expect(await page.evaluate(() => window.session.world.seed)).toBe(Number(day));
   await fall(page);
-  await expect(page.locator('#card-news')).toContainText('Aaj ki Chai');
+  await expect(page.locator('#card-news')).toContainText('Daily Tower');
+
+  const seed = () => page.evaluate(() => window.session.world.seed);
+  await page.click('#again');
+  await phase(page, 'playing');
+  expect(await seed()).toBe(Number(day)); // trying again stays on the daily tower
+  await fall(page);
+  await page.click('#home');
+  await phase(page, 'title');
+  await page.click('#play');
+  await phase(page, 'playing');
+  expect(await seed()).toBe(3); // the page was opened with ?seed=3
+  await expect(page.locator('#mode-tag')).toBeHidden();
 });
+
+for (const [how, close] of [
+  ['the button', (page: Page) => page.locator('#daily-panel [data-close]').first().click()],
+  ['Escape', (page: Page) => page.keyboard.press('Escape')],
+] as const) {
+  test(`closing the daily panel with ${how} leaves a normal game`, async ({ page }) => {
+    await page.click('#daily');
+    await close(page);
+    await expect(page.locator('#daily-panel')).toBeHidden();
+    expect((await state(page)).phase).toBe('title');
+    await page.keyboard.press('Space');
+    await phase(page, 'playing');
+    expect(await page.evaluate(() => window.session.world.seed)).toBe(3);
+    await expect(page.locator('#mode-tag')).toBeHidden();
+  });
+}
 
 test('menus work with the keyboard alone, and settings are kept', async ({ page }) => {
   await page.locator('[data-open=settings]').first().focus();

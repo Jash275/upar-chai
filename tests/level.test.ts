@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
 import { Director } from '../src/sim/director';
 import { Generator, safeLanding, spaced, worstDistance, worstGap, type Level } from '../src/sim/generator';
 import { PATTERNS } from '../src/sim/patterns';
@@ -6,6 +7,8 @@ import { isFragile } from '../src/sim/platforms';
 import { peakHeight, reachAt } from '../src/sim/reach';
 import { makeRng } from '../src/sim/rng';
 import { FIELD_W, GEN, ZONES } from '../src/sim/tuning';
+import { COIN_SIZE, COOKER_SIZE, ENEMY_SIZE, PICKUP_SIZE, PLATFORM_SIZE, type Size } from '../src/sim/footprint';
+import { overlaps } from './overlaps';
 
 const built = new Map<string, Level>();
 /** Everything the generator makes for a seed, without playing it. */
@@ -41,7 +44,7 @@ describe('level', () => {
       const { platforms, enemies } = build(seed, 6000);
       for (const e of enemies.filter((x) => x.kind !== 'storm')) {
         const near = platforms.filter((p) => Math.abs(p.homeY - e.homeY) < 400 && p.kind !== 'counter');
-        for (const p of near) if (!safeLanding(p, [e])) throw new Error(`seed ${seed}: ${e.kind} at ${e.homeX}, ${e.homeY} over ${p.kind} at ${p.homeX}, ${p.homeY}`);
+        for (const p of near) if (!safeLanding(p, e)) throw new Error(`seed ${seed}: ${e.kind} at ${e.homeX}, ${e.homeY} over ${p.kind} at ${p.homeX}, ${p.homeY}`);
         if (e.kind === 'kabootar') expect(near.some((p) => p.main && p.homeX === e.homeX && Math.abs(p.homeY - e.homeY) < 30)).toBe(false);
       }
     }
@@ -67,6 +70,65 @@ describe('level', () => {
     const names = new Set(Array.from({ length: 600 }, () => director.next(5200).name));
     for (const p of PATTERNS) expect(names).toContain(p.name);
     expect(names).toContain('rest');
+  });
+
+  it('nothing ever shares a spot with anything else: 500 seeds, 6000 m, every pair', () => {
+    for (const seed of seeds) {
+      // 7.9: the generator leaves 8 px around everything.
+      const found = overlaps(build(seed, 6000), 7.9);
+      if (found.length) throw new Error(`seed ${seed}: ${found.slice(0, 5).join('; ')}`);
+    }
+  });
+
+  it('the first-run lessons are complete, and nothing overlaps there either', () => {
+    for (const seed of seeds) {
+      const level: Level = { platforms: [], enemies: [], biscuits: [], pickups: [], lessons: [] };
+      new Generator(seed, level, 0, true, () => 3).fillTo(4000);
+      expect(level.lessons.map((l) => l.id)).toEqual(['move', 'wrap', 'cooker', 'shoot', 'stomp']);
+      expect(level.enemies.slice(0, 2).map((e) => e.kind)).toEqual(['makkhi', 'kabootar']);
+      expect(overlaps(level, 7.9)).toEqual([]);
+    }
+  });
+
+  it('builds the same tower in small bites as in one go, whatever chai is left', () => {
+    const shape = (bite: number, chai: () => number) => {
+      const level: Level = { platforms: [], enemies: [], biscuits: [], pickups: [], lessons: [] };
+      const g = new Generator(42, level, 0, false, chai);
+      for (let y = bite; y <= 30000; y += bite) g.fillTo(y);
+      const at = (o: { x: number; y: number; kind?: string }) => `${o.kind ?? ''} ${o.x} ${o.y}`;
+      const below = (list: { x: number; y: number; kind?: string }[]) => list.filter((o) => o.y < 29000).sort((a, b) => a.y - b.y || a.x - b.x).map(at);
+      return { platforms: below(level.platforms), enemies: below(level.enemies), biscuits: below(level.biscuits), pickups: below(level.pickups) };
+    };
+    const whole = shape(30000, () => 3);
+    expect(shape(8, () => 3)).toEqual(whole);
+    const hurt = shape(8, () => 1);
+    expect(hurt.platforms).toEqual(whole.platforms);
+    expect(hurt.enemies).toEqual(whole.enemies);
+    expect(hurt.pickups).not.toEqual(whole.pickups);
+  });
+
+  it('keeps about 98.9 coins per 1000 m, as before the overlap fix', () => {
+    const coins = seeds.reduce((n, s) => n + build(s, 6000).biscuits.filter((b) => b.y < 60000).length, 0) / seeds.length / 6;
+    expect(coins).toBeGreaterThan(98.9 * 0.9);
+    expect(coins).toBeLessThan(98.9 * 1.1);
+  });
+
+  it('every footprint is at least as big as its picture', () => {
+    const pictures: [prefix: string, size: Size, platform?: boolean][] = [
+      ...Object.entries(PLATFORM_SIZE).map(([k, s]) => [k, s, true] as [string, Size, boolean]),
+      ...Object.entries(ENEMY_SIZE).map(([k, s]) => [k, s] as [string, Size]),
+      ['cooker', COOKER_SIZE], ['biscuit', COIN_SIZE],
+      ...['chhatri', 'rocket', 'saucer', 'adrak', 'kettle'].map((k) => [k, PICKUP_SIZE] as [string, Size]),
+    ];
+    const files = readdirSync('art/game');
+    for (const [name, size, platform] of pictures) {
+      for (const file of files.filter((f) => f === `${name}.svg` || f.startsWith(`${name}_`))) {
+        const [, w, h] = readFileSync(`art/game/${file}`, 'utf8').match(/width="([\d.]+)" height="([\d.]+)"/)!.map(Number);
+        // Platform art is stretched to the platform, so only its height is fixed.
+        if (!platform) expect(size.half * 2, file).toBeGreaterThanOrEqual(w);
+        expect(size.up + size.down, file).toBeGreaterThanOrEqual(h);
+      }
+    }
   });
 
   it('old bug 8: platforms never overlap', () => {

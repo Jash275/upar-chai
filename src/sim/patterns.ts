@@ -13,6 +13,8 @@ export interface Step {
   /** Moves opposite to the platform before it. */
   cross?: boolean;
   foe?: EnemyKind;
+  /** The first meeting with that enemy, which is never dropped. */
+  meet?: boolean;
   /** line: biscuits to the next platform. risk: a side platform worth a detour. pickup: a power-up. */
   treat?: 'line' | 'risk' | 'pickup';
   /** No random enemy and no random extra platform here. */
@@ -68,7 +70,7 @@ export function introduce(thing: Thing): Pattern {
     ? { kind: platform, gap: 'low', swing: 'near', calm: true, treat: 'line' }
     : thing === 'cooker'
       ? { ...safe, cooker: true, treat: 'line' }
-      : { ...safe, gap: 'mid', foe: thing as EnemyKind };
+      : { ...safe, gap: 'mid', foe: thing as EnemyKind, meet: true };
   return { name: `meet ${thing}`, needs: [], heat: 1, steps: [safe, safe, middle, safe, safe] };
 }
 

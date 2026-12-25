@@ -12,6 +12,10 @@ const IST = 5.5 * 3600 * 1000;
 
 /** The date in India, so everyone gets the new tower at the same moment. */
 export const dayInIndia = (now: number): string => new Date(now + IST).toISOString().slice(0, 10);
+const DAY = 24 * 3600_000;
+/** Milliseconds until the next tower. */
+export const untilNextDay = (now: number): number => DAY - ((now + IST) % DAY);
+
 export const dailySeed = (day: string): number => Number(day.replaceAll('-', ''));
 
 /** Reads ?seed=...&beat=... from a shared link. Anything that is not a plain number is ignored. */

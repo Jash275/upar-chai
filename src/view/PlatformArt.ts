@@ -70,8 +70,8 @@ export class PlatformArt {
       this.lines.lineBetween(p.homeX - half, railY, p.homeX + half, railY);
       for (const side of [-1, 1]) this.parts.put(p.id, 'railstop', this.depth - 5, p.homeX + side * half, railY - 2, side + 2).setAlpha(appear);
     } else if (p.kind === 'lift') {
-      const top = -(p.homeY + p.reachY) - 34;
-      const bottom = -(p.homeY - p.reachY) + 46;
+      const top = -(p.homeY + p.reachY) - 14;
+      const bottom = -(p.homeY - p.reachY) + 42;
       for (const side of [-1, 1]) {
         const cx = p.homeX + side * (p.w / 2 - 10);
         this.lines.lineBetween(cx, top, cx, bottom);

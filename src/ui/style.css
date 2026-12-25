@@ -171,6 +171,12 @@ legend { padding: 0 6px; font-weight: 700; }
   .label .goals li { padding: 2px 0 7px; }
 }
 
+/* Daily */
+#daily-panel p { margin-bottom: 12px; }
+#daily-date { font: 400 21px/1.2 'Yatra One', serif; }
+#daily-panel dl { margin: 0 0 16px; }
+#mode-tag { position: absolute; left: 12px; top: calc(100% + 4px); padding: 4px 10px 2px; background: var(--ink); color: var(--paper); font-weight: 700; border-radius: 0 0 4px 4px; }
+
 /* Head control */
 #head p { margin-bottom: 12px; }
 #head-preview { display: block; width: 100%; max-width: 320px; margin: 0 auto 12px; border: 3px solid var(--ink); }

@@ -9,7 +9,7 @@ import { makeBot } from './bots/bot';
 import { HeadCamera } from './input/headCamera';
 import { Input } from './input/input';
 import { Tilt } from './input/tilt';
-import { challengeLink, dailySeed, dayInIndia, readChallenge, type Mode } from './modes';
+import { challengeLink, dailySeed, dayInIndia, readChallenge, untilNextDay, type Mode } from './modes';
 import { CAUSE_TEXT, GAME_NAME, ZONE_NAMES, type GlassId } from './names';
 import { countEvent } from './save/goals';
 import { finishRun, loadSave, storeSave, type Settings } from './save/save';
@@ -66,7 +66,7 @@ function markers(): Marker[] {
 }
 
 function news(metres: number): string {
-  if (mode === 'daily') return `Aaj ki Chai, aaj ka best ${save.daily[byHead() ? 'headBest' : 'best']} m`;
+  if (mode === 'daily') return `Daily Tower. Best today ${save.daily[byHead() ? 'headBest' : 'best']} m`;
   if (mode !== 'challenge') return '';
   const { beat } = challenge!;
   return metres > beat ? `Dost ko haraya! Uska score ${beat} m tha` : `Dost ka score ${beat} m. ${beat - metres + 1} m aur chahiye`;
@@ -90,6 +90,7 @@ const scene = new GameScene(session, input, {
       shownPhase = session.phase;
       audio.setRunning(session.phase === 'playing', session.world);
       if (session.phase === 'title') fillTitle();
+      el('mode-tag').hidden = mode !== 'daily';
     }
     screens.show(session, end);
     el('title').style.translate = `calc(${scene.panel.x}px - 50%) calc(${scene.panel.y}px - 50%)`;
@@ -125,7 +126,30 @@ on('leave', goHome);
 on('pause', () => session.pause());
 on('resume', () => session.resume());
 on('restart', () => start(mode));
+
+/** The daily run is explained first. Only its Start button begins it. */
+const dailyPanel = el('daily-panel') as HTMLDialogElement;
+let dailyClock = 0;
+function fillDaily(): void {
+  const now = Date.now();
+  const today = dayInIndia(now);
+  const mine = save.daily.day === today ? save.daily[byHead() ? 'headBest' : 'best'] : 0;
+  const minutes = Math.ceil(untilNextDay(now) / 60_000);
+  el('daily-date').textContent = new Date(`${today}T00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  el('daily-mine').textContent = mine ? `${mine} m` : 'Not played';
+  el('daily-left').textContent = `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
 on('daily', () => {
+  fillDaily();
+  dailyClock = window.setInterval(fillDaily, 1000);
+  panels.open('daily-panel');
+});
+dailyPanel.addEventListener('close', () => {
+  clearInterval(dailyClock);
+  el('play').focus({ preventScroll: true }); // so the next Space plays, instead of opening this again
+});
+on('daily-start', () => {
+  dailyPanel.close();
   day = dayInIndia(Date.now());
   start('daily');
 });
